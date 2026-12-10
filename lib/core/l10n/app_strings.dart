@@ -1,0 +1,171 @@
+import '../../models/finance_mode.dart';
+
+class AppStrings {
+  const AppStrings(this.isBn);
+
+  final bool isBn;
+
+  String get appName => isBn ? 'টাকা গেল কই ?' : 'Taka Gelo Koi';
+  String get appSubtitle =>
+      isBn ? 'স্মার্ট পার্সোনাল ফাইন্যান্স ম্যানেজার' : 'Smart Personal Finance Manager';
+
+  // Bottom navigation tabs
+  String get navDashboard => isBn ? 'হোম' : 'Home';
+  String get navLedger => isBn ? 'লেজার' : 'Ledger';
+  String get navAnalytics => isBn ? 'বিশ্লেষণ' : 'Analytics';
+  String get navSettings => isBn ? 'সেটিংস' : 'Settings';
+
+  // Mode names & descriptions
+  String modeLabel(FinanceMode mode) {
+    switch (mode) {
+      case FinanceMode.daily:
+        return isBn ? 'দৈনন্দিন' : 'Daily';
+      case FinanceMode.business:
+        return isBn ? 'ব্যবসা' : 'Business';
+      case FinanceMode.study:
+        return isBn ? 'পড়াশোনা' : 'Study';
+    }
+  }
+
+  String modeFullTitle(FinanceMode mode) {
+    switch (mode) {
+      case FinanceMode.daily:
+        return isBn ? 'দৈনন্দিন জীবন ড্যাশবোর্ড' : 'Daily Life Dashboard';
+      case FinanceMode.business:
+        return isBn ? 'ব্যবসায়িক হিসাব ড্যাশবোর্ড' : 'Business Accounting';
+      case FinanceMode.study:
+        return isBn ? 'শিক্ষার্থীদের বাজেট মোড' : 'Student Budget Mode';
+    }
+  }
+
+  String modeDescription(FinanceMode mode) {
+    switch (mode) {
+      case FinanceMode.daily:
+        return isBn
+            ? 'বাজার, বাসা ভাড়া, বিল ও নিয়মিত খরচ ট্র্যাক করুন'
+            : 'Track groceries, rent, bills & daily spending';
+      case FinanceMode.business:
+        return isBn
+            ? 'মোট বিক্রয়, পরিচালন ব্যয় ও লাভ-ক্ষতির হিসাব'
+            : 'Monitor sales, operating costs & profit margin';
+      case FinanceMode.study:
+        return isBn
+            ? 'পড়াশোনা ও হাতখরচ বিভাজন এবং বাজেট প্রগ্রেস'
+            : 'Split academic vs pocket costs with budget caps';
+    }
+  }
+
+  // Summary metrics
+  String get remainingBalance => isBn ? 'অবশিষ্ট ব্যালেন্স' : 'Remaining Balance';
+  String get netProfitLoss => isBn ? 'নিট লাভ / ক্ষতি' : 'Net Profit / Loss';
+  String get totalIncome => isBn ? 'মোট আয়' : 'Total Income';
+  String get totalExpense => isBn ? 'মোট ব্যয়' : 'Total Expense';
+  String get totalSales => isBn ? 'মোট বিক্রয় ও আয়' : 'Total Revenue';
+  String get operatingExpenses => isBn ? 'পরিচালন ব্যয়' : 'Operating Costs';
+  String get profitMargin => isBn ? 'লাভের মার্জিন' : 'Profit Margin';
+  String get savingsRate => isBn ? 'সঞ্চয়ের হার' : 'Savings Rate';
+  String get recentTransactions => isBn ? 'সাম্প্রতিক হিসাব' : 'Recent Entries';
+  String get seeAll => isBn ? 'সব দেখুন' : 'See all';
+  String get quickAdd => isBn ? 'দ্রুত এন্ট্রি' : 'Quick Entry';
+
+  // Period filters
+  String get periodToday => isBn ? 'আজ' : 'Today';
+  String get periodWeek => isBn ? 'এই সপ্তাহ' : 'This Week';
+  String get periodMonth => isBn ? 'এই মাস' : 'This Month';
+  String get periodAll => isBn ? 'সব সময়' : 'All Time';
+
+  // Transaction types
+  String get expense => isBn ? 'ব্যয় (খরচ)' : 'Expense';
+  String get income => isBn ? 'আয়' : 'Income';
+  String get all => isBn ? 'সব' : 'All';
+
+  // Business revenue filter
+  String get businessFilterAll => isBn ? 'সব হিসাব' : 'All Entries';
+  String get businessFilterSales => isBn ? 'বিক্রয়' : 'Sales';
+  String get businessFilterCustomer => isBn ? 'কাস্টমার পেমেন্ট' : 'Customer Pay';
+  String get businessFilterOperating => isBn ? 'পরিচালন ব্যয়' : 'Operating';
+
+  // Study specific
+  String get studySplitTitle =>
+      isBn ? 'পড়াশোনা বনাম হাতখরচ বিভাজন' : 'Academic vs Pocket Split';
+  String get academicExpenses => isBn ? 'পড়াশোনা খরচ' : 'Academic';
+  String get pocketExpenses => isBn ? 'হাতখরচ ও মেস' : 'Pocket & Living';
+  String get monthlyBudgetTitle =>
+      isBn ? 'মাসিক বাজেট প্রগ্রেস' : 'Monthly Budget Progress';
+  String get budgetRemaining => isBn ? 'বাজেট বাকি' : 'Remaining';
+  String get budgetExceeded => isBn ? 'বাজেট অতিক্রম করেছে' : 'Over budget';
+  String get editBudget => isBn ? 'বাজেট সেট করুন' : 'Set Budget';
+
+  // Entry form
+  String get addTransactionTitle => isBn ? 'নতুন হিসাব যোগ করুন' : 'Add Entry';
+  String get editTransactionTitle => isBn ? 'হিসাব সম্পাদনা করুন' : 'Edit Entry';
+  String get amountLabel => isBn ? 'টাকার পরিমাণ' : 'Amount';
+  String get titleLabel => isBn ? 'বিবরণ / শিরোনাম' : 'Title / Description';
+  String get titleHint =>
+      isBn ? 'যেমন: সাপ্তাহিক বাজার বা টিউশনি' : 'e.g. Weekly groceries or Tuition';
+  String get categoryLabel => isBn ? 'ক্যাটাগরি' : 'Category';
+  String get paymentMethodLabel => isBn ? 'পেমেন্ট মাধ্যম' : 'Payment Method';
+  String get dateLabel => isBn ? 'তারিখ' : 'Date';
+  String get counterpartyLabel =>
+      isBn ? 'কাস্টমার / সরবরাহকারী (ঐচ্ছিক)' : 'Customer / Party (Optional)';
+  String get noteLabel => isBn ? 'নোট (ঐচ্ছিক)' : 'Note (Optional)';
+  String get saveEntry => isBn ? 'হিসাবে সংরক্ষণ করুন' : 'Save Entry';
+  String get updateEntry => isBn ? 'আপডেট করুন' : 'Update Entry';
+  String get deleteEntry => isBn ? 'মুছে ফেলুন' : 'Delete';
+  String get undo => isBn ? 'ফিরিয়ে আনুন' : 'Undo';
+  String get entryDeleted => isBn ? 'হিসাব মুছে ফেলা হয়েছে' : 'Entry deleted';
+  String get invalidAmount =>
+      isBn ? 'সঠিক টাকার পরিমাণ লিখুন' : 'Enter a valid amount';
+  String get emptyTitleError =>
+      isBn ? 'সংক্ষিপ্ত বিবরণ লিখুন' : 'Please enter a title';
+
+  // Ledger & search
+  String get searchHint =>
+      isBn ? 'শিরোনাম, নোট বা কাস্টমার খুঁজুন...' : 'Search title, note or party...';
+  String get noTransactionsTitle =>
+      isBn ? 'কোনো হিসাব পাওয়া যায়নি' : 'No entries yet';
+  String get noTransactionsSubtitle => isBn
+      ? 'নিচের + বাটনে ট্যাপ করে আপনার প্রথম আয় বা খরচ যোগ করুন।'
+      : 'Tap the + button below to record your first income or expense.';
+
+  // Analytics
+  String get cashflowTitle => isBn ? '৭ দিনের আয় বনাম ব্যয়' : '7-Day Cashflow';
+  String get categoryBreakdown =>
+      isBn ? 'ক্যাটাগরি অনুযায়ী খরচ' : 'Expense Breakdown';
+  String get insightsTitle => isBn ? 'মূল বিশ্লেষণ' : 'Key Insights';
+  String get topCategory => isBn ? 'সর্বোচ্চ ব্যয়ের খাত' : 'Top Spending Category';
+  String get avgDailySpend => isBn ? 'গড় দৈনিক ব্যয়' : 'Avg. Daily Spend';
+  String get entryCount => isBn ? 'মোট এন্ট্রি' : 'Total Entries';
+  String get noExpenseChart =>
+      isBn ? 'চার্ট দেখানোর জন্য কোনো ব্যয়ের তথ্য নেই' : 'Add expenses to view breakdown';
+
+  // Settings & Data
+  String get appearance => isBn ? 'থিম ও প্রদর্শন' : 'Appearance & Language';
+  String get themeMode => isBn ? 'থিম মোড' : 'Theme Mode';
+  String get themeDark => isBn ? 'ডার্ক' : 'Dark';
+  String get themeLight => isBn ? 'লাইট' : 'Light';
+  String get themeSystem => isBn ? 'সিস্টেম' : 'System';
+  String get language => isBn ? 'ভাষা' : 'Language';
+  String get currency => isBn ? 'মুদ্রা' : 'Currency';
+  String get budgetPreferences => isBn ? 'মোডভিত্তিক মাসিক বাজেট' : 'Monthly Mode Budgets';
+  String get dataManagement => isBn ? 'ডাটা ও ব্যাকআপ' : 'Data & Backup';
+  String get loadSampleData => isBn ? 'ডেমো ডাটা লোড করুন' : 'Load Demo Data';
+  String get loadSampleSubtitle => isBn
+      ? 'দৈনন্দিন, ব্যবসা ও পড়াশোনার নমুনা হিসাব যোগ করুন'
+      : 'Populate Daily, Business & Study sample entries';
+  String get exportJson => isBn ? 'JSON এক্সপোর্ট / কপি' : 'Export JSON Backup';
+  String get exportCsv => isBn ? 'CSV এক্সপোর্ট / কপি' : 'Export CSV Report';
+  String get clearAllData => isBn ? 'সব ডাটা মুছুন' : 'Reset All Data';
+  String get clearConfirmTitle =>
+      isBn ? 'সব হিসাব মুছে ফেলবেন?' : 'Clear all transactions?';
+  String get clearConfirmBody => isBn
+      ? 'এতে আপনার সংরক্ষিত সব আয় ও ব্যয়ের তালিকা মুছে যাবে।'
+      : 'This will permanently remove all locally stored transactions.';
+  String get cancel => isBn ? 'বাতিল' : 'Cancel';
+  String get confirm => isBn ? 'নিশ্চিত করুন' : 'Confirm';
+  String get copiedToClipboard =>
+      isBn ? 'ক্লিপবোর্ডে কপি করা হয়েছে' : 'Copied to clipboard';
+  String get demoLoadedMsg =>
+      isBn ? 'ডেমো ডাটা লোড করা হয়েছে' : 'Sample demo data loaded';
+  String get profileName => isBn ? 'ব্যবহারকারীর নাম' : 'Display Name';
+}
