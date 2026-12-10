@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../core/theme/app_theme.dart';
+
 class MinimalCard extends StatelessWidget {
   const MinimalCard({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(16),
-    this.borderRadius = 18,
+    this.borderRadius = 22,
     this.onTap,
     this.backgroundColor,
     this.borderColor,
@@ -21,24 +23,51 @@ class MinimalCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = backgroundColor ?? scheme.surface;
-    final border = borderColor ?? scheme.outline;
+    final border = borderColor ??
+        (isDark ? scheme.outline : Colors.white.withAlpha(220));
 
     final paddedChild = Padding(padding: padding, child: child);
 
-    return Material(
-      color: bg,
-      shape: RoundedRectangleBorder(
+    return Container(
+      decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(borderRadius),
-        side: BorderSide(color: border, width: 1),
+        boxShadow: isDark
+            ? [
+                BoxShadow(
+                  color: Colors.black.withAlpha(65),
+                  blurRadius: 16,
+                  offset: const Offset(0, 8),
+                ),
+              ]
+            : [
+                const BoxShadow(
+                  color: AppColors.lavenderShadowLight,
+                  blurRadius: 12,
+                  offset: Offset(-4, -4),
+                ),
+                BoxShadow(
+                  color: AppColors.lavenderShadowDark.withAlpha(170),
+                  blurRadius: 16,
+                  offset: const Offset(6, 8),
+                ),
+              ],
       ),
-      clipBehavior: Clip.antiAlias,
-      child: onTap == null
-          ? paddedChild
-          : InkWell(
-              onTap: onTap,
-              child: paddedChild,
-            ),
+      child: Material(
+        color: bg,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(borderRadius),
+          side: BorderSide(color: border, width: 1),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: onTap == null
+            ? paddedChild
+            : InkWell(
+                onTap: onTap,
+                child: paddedChild,
+              ),
+      ),
     );
   }
 }

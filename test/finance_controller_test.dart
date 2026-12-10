@@ -38,6 +38,8 @@ void main() {
       expect(controller.totalIncome(), 15000);
       expect(controller.totalExpense(), 11470);
       expect(controller.balance(), 3530);
+      expect(controller.currentBalance(), 3530);
+      expect(controller.overallCurrentBalance(), 32680);
     });
 
     test('adds, updates, and deletes a transaction', () async {

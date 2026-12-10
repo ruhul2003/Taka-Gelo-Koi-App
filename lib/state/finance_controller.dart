@@ -158,6 +158,20 @@ class FinanceController extends ChangeNotifier {
     return totalIncome(mode, period) - totalExpense(mode, period);
   }
 
+  /// All-time cumulative current balance for the given (or active) mode.
+  double currentBalance([FinanceMode? mode]) {
+    return balance(mode ?? activeMode, TimePeriodFilter.all);
+  }
+
+  /// All-time cumulative balance across Daily, Business, and Study modes.
+  double overallCurrentBalance() {
+    return _transactions.fold(
+      0.0,
+      (sum, item) =>
+          item.type == TransactionType.income ? sum + item.amount : sum - item.amount,
+    );
+  }
+
   double profitMarginPercent() {
     final inc = totalIncome(FinanceMode.business);
     if (inc <= 0) return 0;

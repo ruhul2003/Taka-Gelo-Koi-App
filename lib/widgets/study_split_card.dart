@@ -35,8 +35,8 @@ class StudySplitCard extends StatelessWidget {
           Text(
             strings.studySplitTitle,
             style: const TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w600,
+              fontSize: 15.5,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 12),
