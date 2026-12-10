@@ -25,7 +25,7 @@ enum AppThemeChoice {
 class AppSettings {
   const AppSettings({
     this.language = AppLanguage.bn,
-    this.themeChoice = AppThemeChoice.dark,
+    this.themeChoice = AppThemeChoice.light,
     this.currencySymbol = '৳',
     this.activeMode = FinanceMode.daily,
     this.userName = 'Guest User',

@@ -8,16 +8,20 @@ import '../models/app_settings.dart';
 import '../models/finance_mode.dart';
 import '../state/finance_controller.dart';
 import '../widgets/minimal_card.dart';
+import '../widgets/mode_switcher.dart';
+import '../widgets/taka_logo.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({
     super.key,
     required this.controller,
     required this.onEditBudget,
+    required this.onOpenDrawer,
   });
 
   final FinanceController controller;
   final Future<void> Function(FinanceMode mode) onEditBudget;
+  final VoidCallback onOpenDrawer;
 
   @override
   Widget build(BuildContext context) {
@@ -28,17 +32,41 @@ class SettingsScreen extends StatelessWidget {
 
     return SafeArea(
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 100),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 110),
         children: [
-          Text(
-            strings.navSettings,
-            style: const TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.4,
-            ),
+          Row(
+            children: [
+              const TakaWalletLogo(size: 40),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  strings.navSettings,
+                  style: const TextStyle(
+                    fontSize: 25,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.4,
+                  ),
+                ),
+              ),
+              IconButton(
+                onPressed: onOpenDrawer,
+                icon: const Icon(Icons.menu_rounded, size: 24),
+              ),
+            ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
+
+          // Active Mode Switcher inside Settings
+          _SectionTitle(
+            title: isBn ? 'ফাইন্যান্স মোড' : 'Finance Mode',
+          ),
+          const SizedBox(height: 8),
+          ModeSwitcher(
+            activeMode: controller.activeMode,
+            strings: strings,
+            onSelected: controller.setActiveMode,
+          ),
+          const SizedBox(height: 18),
 
           // Profile Card
           MinimalCard(
@@ -67,7 +95,7 @@ class SettingsScreen extends StatelessWidget {
                       Text(
                         settings.userName,
                         style: const TextStyle(
-                          fontSize: 15.5,
+                          fontSize: 17,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -75,8 +103,8 @@ class SettingsScreen extends StatelessWidget {
                       Text(
                         strings.appSubtitle,
                         style: TextStyle(
-                          fontSize: 12,
-                          color: scheme.onSurface.withAlpha(150),
+                          fontSize: 13.5,
+                          color: scheme.onSurface.withAlpha(155),
                         ),
                       ),
                     ],

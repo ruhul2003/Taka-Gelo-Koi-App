@@ -82,7 +82,7 @@ class TransactionTile extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 14,
+                        fontSize: 15.5,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -92,7 +92,7 @@ class TransactionTile extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 13,
                         color: scheme.onSurface.withAlpha(155),
                       ),
                     ),
@@ -111,7 +111,7 @@ class TransactionTile extends StatelessWidget {
                       isExpense: isExpense,
                     ),
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 15.5,
                       fontWeight: FontWeight.w700,
                       color: amountColor,
                       fontFeatures: const [FontFeature.tabularFigures()],

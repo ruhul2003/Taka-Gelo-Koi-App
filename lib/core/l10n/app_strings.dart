@@ -56,6 +56,8 @@ class AppStrings {
   }
 
   // Summary metrics
+  String get currentBalance => isBn ? 'বর্তমান ব্যালেন্স' : 'Current Balance';
+  String get allModesBalance => isBn ? 'সর্বমোট' : 'All Modes';
   String get remainingBalance => isBn ? 'অবশিষ্ট ব্যালেন্স' : 'Remaining Balance';
   String get netProfitLoss => isBn ? 'নিট লাভ / ক্ষতি' : 'Net Profit / Loss';
   String get totalIncome => isBn ? 'মোট আয়' : 'Total Income';

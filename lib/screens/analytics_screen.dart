@@ -1,22 +1,29 @@
 import 'package:flutter/material.dart';
 
 import '../core/l10n/app_strings.dart';
+import '../core/theme/app_theme.dart';
 import '../core/utils/formatters.dart';
+import '../models/app_settings.dart';
 import '../models/finance_mode.dart';
 import '../state/finance_controller.dart';
 import '../widgets/cashflow_bar_chart.dart';
 import '../widgets/category_donut_chart.dart';
+import '../widgets/date_capsule_strip.dart';
+import '../widgets/midnight_top_header.dart';
 import '../widgets/minimal_card.dart';
-import '../widgets/mode_switcher.dart';
+import '../widgets/neumorphic_tile.dart';
 import '../widgets/study_split_card.dart';
+import '../widgets/wave_curve_clipper.dart';
 
 class AnalyticsScreen extends StatelessWidget {
   const AnalyticsScreen({
     super.key,
     required this.controller,
+    required this.onOpenDrawer,
   });
 
   final FinanceController controller;
+  final VoidCallback onOpenDrawer;
 
   @override
   Widget build(BuildContext context) {
@@ -24,6 +31,8 @@ class AnalyticsScreen extends StatelessWidget {
     final isBn = settings.isBengali;
     final strings = AppStrings(isBn);
     final mode = controller.activeMode;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final topSurface = isDark ? AppColors.darkBg : AppColors.lavenderSheet;
 
     final breakdown = controller.expenseCategoryBreakdown();
     final topCategory = breakdown.isNotEmpty
@@ -31,174 +40,223 @@ class AnalyticsScreen extends StatelessWidget {
         : '—';
     final avgDaily = controller.averageDailyExpense();
     final txCount = controller.transactionsForMode().length;
+    final income = controller.totalIncome();
+    final expense = controller.totalExpense();
     final rate = mode == FinanceMode.business
         ? controller.profitMarginPercent()
         : controller.savingsRatePercent();
+    final buckets = controller.last7DaysCashflow();
 
-    return SafeArea(
+    return Container(
+      color: topSurface,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 100),
+        padding: EdgeInsets.zero,
         children: [
-          Text(
-            strings.navAnalytics,
-            style: const TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.4,
-            ),
-          ),
-          const SizedBox(height: 12),
-          ModeSwitcher(
-            activeMode: mode,
-            strings: strings,
-            onSelected: controller.setActiveMode,
-          ),
-          const SizedBox(height: 14),
-
-          // Key Insights 2x2 Grid
-          Row(
-            children: [
-              Expanded(
-                child: _InsightCard(
-                  label: strings.topCategory,
-                  value: topCategory,
+          // Upper Lavender-Ice sheet (mirrors reference right phone)
+          SafeArea(
+            bottom: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                MidnightTopHeader(
+                  isBengali: isBn,
+                  isDarkTheme: isDark,
+                  onDarkBackground: isDark,
+                  onToggleLanguage: () => controller.setLanguage(
+                    isBn ? AppLanguage.en : AppLanguage.bn,
+                  ),
+                  onToggleTheme: () => controller.setThemeChoice(
+                    isDark ? AppThemeChoice.light : AppThemeChoice.dark,
+                  ),
+                  onOpenDrawer: onOpenDrawer,
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _InsightCard(
-                  label: strings.avgDailySpend,
-                  value: AppFormatters.formatCurrency(
-                    avgDaily,
-                    symbol: settings.currencySymbol,
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.access_time_rounded,
+                            size: 17,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withAlpha(145),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            strings.navAnalytics,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+
+                      // 3x2 Neumorphic Insight Grid
+                      GridView(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 3,
+                          mainAxisSpacing: 14,
+                          crossAxisSpacing: 10,
+                          mainAxisExtent: 132,
+                        ),
+                        children: [
+                          NeumorphicTile(
+                            icon: Icons.arrow_downward_rounded,
+                            iconColor: AppColors.income,
+                            title: strings.income,
+                            subtitle: AppFormatters.formatCurrency(
+                              income,
+                              symbol: settings.currencySymbol,
+                            ),
+                          ),
+                          NeumorphicTile(
+                            icon: Icons.arrow_upward_rounded,
+                            iconColor: AppColors.expense,
+                            title: strings.expense,
+                            subtitle: AppFormatters.formatCurrency(
+                              expense,
+                              symbol: settings.currencySymbol,
+                            ),
+                          ),
+                          NeumorphicTile(
+                            icon: Icons.pie_chart_outline_rounded,
+                            iconColor: AppColors.indigoGlow,
+                            title: mode == FinanceMode.business
+                                ? strings.profitMargin
+                                : strings.savingsRate,
+                            subtitle: '${rate.toStringAsFixed(1)}%',
+                          ),
+                          NeumorphicTile(
+                            icon: Icons.local_fire_department_outlined,
+                            iconColor: AppColors.warning,
+                            title: strings.topCategory,
+                            subtitle: topCategory,
+                          ),
+                          NeumorphicTile(
+                            icon: Icons.bolt_outlined,
+                            iconColor: const Color(0xFF06B6D4),
+                            title: strings.avgDailySpend,
+                            subtitle: AppFormatters.formatCurrency(
+                              avgDaily,
+                              symbol: settings.currencySymbol,
+                            ),
+                          ),
+                          NeumorphicTile(
+                            icon: Icons.receipt_long_outlined,
+                            iconColor: const Color(0xFF8B5CF6),
+                            title: strings.entryCount,
+                            subtitle: '$txCount',
+                          ),
+                        ],
+                      ),
+
+                      if (mode == FinanceMode.study) ...[
+                        const SizedBox(height: 14),
+                        Builder(
+                          builder: (_) {
+                            final split = controller.studyExpenseSplit();
+                            return StudySplitCard(
+                              academicAmount: split.academic,
+                              pocketAmount: split.pocket,
+                              currencySymbol: settings.currencySymbol,
+                              strings: strings,
+                            );
+                          },
+                        ),
+                      ],
+
+                      const SizedBox(height: 14),
+                      MinimalCard(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              strings.categoryBreakdown,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            CategoryDonutChart(
+                              items: breakdown,
+                              currencySymbol: settings.currencySymbol,
+                              isBengali: isBn,
+                              emptyText: strings.noExpenseChart,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: _InsightCard(
-                  label: mode == FinanceMode.business
-                      ? strings.profitMargin
-                      : strings.savingsRate,
-                  value: '${rate.toStringAsFixed(1)}%',
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _InsightCard(
-                  label: strings.entryCount,
-                  value: '$txCount',
-                ),
-              ),
-            ],
-          ),
+                const SizedBox(height: 12),
 
-          if (mode == FinanceMode.study) ...[
-            const SizedBox(height: 14),
-            Builder(
-              builder: (_) {
-                final split = controller.studyExpenseSplit();
-                return StudySplitCard(
-                  academicAmount: split.academic,
-                  pocketAmount: split.pocket,
-                  currencySymbol: settings.currencySymbol,
-                  strings: strings,
-                );
-              },
+                // S-Curve dip into Midnight Indigo bottom section
+                const WaveTransition(
+                  bottomColor: AppColors.midnightTop,
+                  height: 62,
+                  dropDownward: false,
+                ),
+              ],
             ),
-          ],
+          ),
 
-          const SizedBox(height: 14),
-          MinimalCard(
-            padding: const EdgeInsets.all(16),
+          // Lower Midnight Indigo Section with 5-day vertical date capsules
+          Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  AppColors.midnightTop,
+                  AppColors.midnightBottom,
+                ],
+              ),
+            ),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 115),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   strings.cashflowTitle,
                   style: const TextStyle(
+                    color: Colors.white,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 14),
-                CashflowBarChart(
-                  buckets: controller.last7DaysCashflow(),
-                  incomeLabel: strings.income,
-                  expenseLabel: strings.expense,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          MinimalCard(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  strings.categoryBreakdown,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                CategoryDonutChart(
-                  items: breakdown,
+                DateCapsuleStrip(
+                  buckets: buckets,
                   currencySymbol: settings.currencySymbol,
                   isBengali: isBn,
-                  emptyText: strings.noExpenseChart,
+                ),
+                const SizedBox(height: 16),
+                Theme(
+                  data: Theme.of(context).copyWith(
+                    colorScheme: Theme.of(context).colorScheme.copyWith(
+                          onSurface: Colors.white,
+                          outline: Colors.white.withAlpha(26),
+                        ),
+                  ),
+                  child: CashflowBarChart(
+                    buckets: buckets,
+                    incomeLabel: strings.income,
+                    expenseLabel: strings.expense,
+                  ),
                 ),
               ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _InsightCard extends StatelessWidget {
-  const _InsightCard({
-    required this.label,
-    required this.value,
-  });
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return MinimalCard(
-      padding: const EdgeInsets.all(14),
-      borderRadius: 16,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 11.5,
-              color: scheme.onSurface.withAlpha(155),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              fontFeatures: [FontFeature.tabularFigures()],
             ),
           ),
         ],
