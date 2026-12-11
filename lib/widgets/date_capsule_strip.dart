@@ -76,8 +76,8 @@ class _DateCapsuleStripState extends State<DateCapsuleStrip> {
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
                               colors: [
-                                AppColors.indigoGlow,
-                                Color(0xFF424EC9),
+                                AppColors.sageAqua,
+                                AppColors.paleMist,
                               ],
                             )
                           : null,
@@ -85,14 +85,14 @@ class _DateCapsuleStripState extends State<DateCapsuleStrip> {
                       borderRadius: BorderRadius.circular(24),
                       border: Border.all(
                         color: selected
-                            ? Colors.white.withAlpha(90)
-                            : Colors.white.withAlpha(18),
+                            ? AppColors.iceWhite.withAlpha(180)
+                            : Colors.white.withAlpha(20),
                       ),
                       boxShadow: selected
                           ? [
                               BoxShadow(
-                                color: AppColors.indigoGlow.withAlpha(110),
-                                blurRadius: 16,
+                                color: Colors.black.withAlpha(45),
+                                blurRadius: 14,
                                 offset: const Offset(0, 6),
                               ),
                             ]
@@ -105,8 +105,8 @@ class _DateCapsuleStripState extends State<DateCapsuleStrip> {
                           '${bucket.date.day}',
                           style: TextStyle(
                             color: selected
-                                ? Colors.white
-                                : Colors.white.withAlpha(165),
+                                ? AppColors.lightText
+                                : Colors.white.withAlpha(185),
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
                             fontFeatures: const [FontFeature.tabularFigures()],
@@ -117,8 +117,8 @@ class _DateCapsuleStripState extends State<DateCapsuleStrip> {
                           selected ? month : (bucket.expense > 0 ? '•' : ''),
                           style: TextStyle(
                             color: selected
-                                ? Colors.white.withAlpha(220)
-                                : AppColors.indigoLight,
+                                ? AppColors.slateTeal
+                                : AppColors.blushPink,
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 0.6,
@@ -147,13 +147,50 @@ class _DateCapsuleStripState extends State<DateCapsuleStrip> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                Text(
-                  '+${AppFormatters.formatCurrency(shown.income, symbol: widget.currencySymbol)}  ·  -${AppFormatters.formatCurrency(shown.expense, symbol: widget.currencySymbol)}',
-                  style: TextStyle(
-                    color: Colors.white.withAlpha(225),
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                Text.rich(
+                  TextSpan(
+                    style: const TextStyle(
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                    children: [
+                      TextSpan(
+                        text:
+                            '+${AppFormatters.formatCurrency(shown.income, symbol: widget.currencySymbol)}',
+                        style: TextStyle(
+                          color: shown.expense > shown.income
+                              ? Colors.white.withAlpha(175)
+                              : Colors.white,
+                          fontSize: shown.income > shown.expense ? 13.5 : 12,
+                          fontWeight: shown.income > shown.expense
+                              ? FontWeight.w900
+                              : (shown.expense > shown.income
+                                  ? FontWeight.w500
+                                  : FontWeight.w700),
+                        ),
+                      ),
+                      TextSpan(
+                        text: '  ·  ',
+                        style: TextStyle(
+                          color: Colors.white.withAlpha(140),
+                          fontSize: 12,
+                        ),
+                      ),
+                      TextSpan(
+                        text:
+                            '-${AppFormatters.formatCurrency(shown.expense, symbol: widget.currencySymbol)}',
+                        style: TextStyle(
+                          color: shown.income > shown.expense
+                              ? Colors.white.withAlpha(175)
+                              : Colors.white,
+                          fontSize: shown.expense > shown.income ? 13.5 : 12,
+                          fontWeight: shown.expense > shown.income
+                              ? FontWeight.w900
+                              : (shown.income > shown.expense
+                                  ? FontWeight.w500
+                                  : FontWeight.w700),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],

@@ -170,4 +170,56 @@ class AppStrings {
   String get demoLoadedMsg =>
       isBn ? 'ডেমো ডাটা লোড করা হয়েছে' : 'Sample demo data loaded';
   String get profileName => isBn ? 'ব্যবহারকারীর নাম' : 'Display Name';
+
+  // Dues & Savings Goals
+  String get navDuesGoals => isBn ? 'বাকি ও লক্ষ্য' : 'Dues & Goals';
+  String get duesTitle => isBn ? 'পাওনা ও দেনা' : 'Dues & Loans';
+  String get goalsTitle => isBn ? 'সঞ্চয় লক্ষ্য' : 'Savings Goals';
+  String get receivableLabel => isBn ? 'পাবো (পাওনা)' : 'Receivable';
+  String get payableLabel => isBn ? 'দিবো (দেনা)' : 'Payable';
+  String get settledLabel => isBn ? 'পরিশোধিত' : 'Settled';
+  String get openLabel => isBn ? 'বাকি' : 'open';
+  String get addDue => isBn ? 'নতুন বাকি যোগ' : 'Add Due';
+  String get personNameLabel => isBn ? 'ব্যক্তি / কাস্টমার নাম' : 'Person / Party';
+  String get personNameHint =>
+      isBn ? 'যেমন: রাহিম বা করিম স্টোর' : 'e.g. Rahim or Karim Store';
+  String get dueDateOptional => isBn ? 'পরিশোধের তারিখ (ঐচ্ছিক)' : 'Due Date (Optional)';
+  String get settleDue => isBn ? 'পরিশোধ' : 'Settle';
+  String get settleConfirmTitle => isBn ? 'বাকি পরিশোধ নিশ্চিত করুন' : 'Settle Due';
+  String get recordInLedger =>
+      isBn ? 'লেজারে আয়/ব্যয় হিসেবে যোগ করুন' : 'Also record in ledger';
+  String get noDuesTitle => isBn ? 'কোনো পাওনা বা দেনা নেই' : 'No dues recorded';
+  String get noDuesSubtitle => isBn
+      ? 'বন্ধু, মেস বা ব্যবসার বাকি হিসাব রাখতে নতুন যোগ করুন।'
+      : 'Track money lent, borrowed, or customer baki here.';
+
+  String get addGoal => isBn ? 'নতুন লক্ষ্য' : 'New Goal';
+  String get goalTitleLabel => isBn ? 'লক্ষ্যের নাম' : 'Goal Title';
+  String get goalTitleHint =>
+      isBn ? 'যেমন: জরুরি তহবিল বা ল্যাপটপ' : 'e.g. Emergency Fund or Laptop';
+  String get targetAmountLabel => isBn ? 'লক্ষ্যমাত্রা (টাকা)' : 'Target Amount';
+  String get savedAmountLabel => isBn ? 'জমাকৃত টাকা' : 'Saved So Far';
+  String get totalSavedLabel => isBn ? 'মোট সঞ্চয়' : 'Total Saved';
+  String get targetDateOptional =>
+      isBn ? 'টার্গেট তারিখ (ঐচ্ছিক)' : 'Target Date (Optional)';
+  String get addFunds => isBn ? 'টাকা জমা' : 'Add Funds';
+  String get goalCompleted => isBn ? 'সম্পন্ন' : 'Completed';
+  String get noGoalsTitle => isBn ? 'কোনো সঞ্চয় লক্ষ্য নেই' : 'No savings goals yet';
+  String get noGoalsSubtitle => isBn
+      ? 'জরুরি ফান্ড বা পছন্দের কিছুর জন্য সঞ্চয় লক্ষ্য তৈরি করুন।'
+      : 'Create a savings jar for emergencies, gear, or capital.';
+
+  // Alerts & Quick Actions
+  String get addIncomeShort => isBn ? 'আয় যোগ' : 'Add Income';
+  String get addExpenseShort => isBn ? 'ব্যয় যোগ' : 'Add Expense';
+  String get backupShort => isBn ? 'ব্যাকআপ' : 'Backup';
+  String get alertsTitle => isBn ? 'সতর্কতা' : 'Alerts';
+  String get alertsEmptyTitle =>
+      isBn ? 'কোনো সতর্কতা নেই' : 'All caught up';
+  String get alertsEmptySubtitle => isBn
+      ? 'আগামী ৩ দিনের মধ্যে কোনো দেনা বাকি নেই এবং ব্যালেন্স ঠিক আছে।'
+      : 'No payables due within 3 days and balance looks healthy.';
+  String get lowBalanceLimit =>
+      isBn ? 'কম ব্যালেন্স সতর্কতা সীমা' : 'Low Balance Alert Limit';
+  String get alertsOff => isBn ? 'বন্ধ' : 'Off';
 }

@@ -25,10 +25,13 @@ class TransactionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isBn = language == AppLanguage.bn;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final scheme = Theme.of(context).colorScheme;
     final category = AppCategories.byId(item.categoryId, item.mode, item.type);
     final isExpense = item.type == TransactionType.expense;
-    final amountColor = isExpense ? AppColors.expense : AppColors.income;
+    final amountColor = isExpense
+        ? (isDark ? AppColors.expenseOnDark : AppColors.expense)
+        : (isDark ? AppColors.incomeOnDark : AppColors.income);
 
     final subtitleParts = <String>[
       category.localizedName(isBn),
@@ -63,13 +66,13 @@ class TransactionTile extends StatelessWidget {
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: category.color.withAlpha(28),
+                  color: scheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
                   category.icon,
                   size: 20,
-                  color: category.color,
+                  color: scheme.primary,
                 ),
               ),
               const SizedBox(width: 12),

@@ -5,10 +5,11 @@ import '../core/l10n/app_strings.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/formatters.dart';
 import '../models/category_item.dart';
-import '../models/finance_mode.dart';
 import '../models/transaction_item.dart';
 import '../state/finance_controller.dart';
+import '../widgets/notification_bell_button.dart';
 import '../widgets/taka_logo.dart';
+import '../widgets/wave_curve_clipper.dart';
 import 'entry_sheet.dart';
 
 enum _LedgerTab { all, income, expense, categories }
@@ -53,6 +54,10 @@ class _LedgerScreenState extends State<LedgerScreen> {
     final totalExpense = controller.totalExpense();
     final totalBalance = controller.currentBalance();
     final savingsRate = controller.savingsRatePercent();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
+    final sheetColor = isDark ? AppColors.darkBg : AppColors.lavenderSheet;
+    final headerColors = AppColors.heroGradient(isDark);
 
     final filtered = allModeTx.where((item) {
       if (_activeTab == _LedgerTab.income &&
@@ -82,22 +87,25 @@ class _LedgerScreenState extends State<LedgerScreen> {
         AppCategories.forModeAndType(mode, TransactionType.expense);
 
     return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Color(0xFF0D1126),
-            Color(0xFF151B3A),
-          ],
-        ),
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Top Logo + Greeting + Search + Menu Row
+      color: sheetColor,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Adaptive Ocean-Teal Header Panel + Balance & Filters
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: headerColors,
+              ),
+            ),
+            child: SafeArea(
+              bottom: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Top Logo + Greeting + Search + Menu Row
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 10, 10),
               child: Row(
@@ -121,21 +129,13 @@ class _LedgerScreenState extends State<LedgerScreen> {
                           ),
                         ),
                         Text(
-                          'Taka Gelo Koi · ${strings.modeLabel(mode)}',
+                          '${isBn ? 'পূর্ণ লেজার' : 'Full Ledger'} · ${strings.modeLabel(mode)}',
                           style: TextStyle(
                             color: Colors.white.withAlpha(145),
                             fontSize: 12.5,
                           ),
                         ),
                       ],
-                    ),
-                  ),
-                  Text(
-                    isBn ? 'পূর্ণ লেজার' : 'Full Ledger',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   IconButton(
@@ -148,14 +148,33 @@ class _LedgerScreenState extends State<LedgerScreen> {
                         }
                       });
                     },
+                    padding: const EdgeInsets.all(6),
+                    constraints: const BoxConstraints(
+                      minWidth: 38,
+                      minHeight: 38,
+                    ),
                     icon: Icon(
                       _showSearch ? Icons.close_rounded : Icons.search_rounded,
                       color: Colors.white,
                       size: 22,
                     ),
                   ),
+                  NotificationBellButton(
+                    count: controller.triggeredAlerts(mode).length,
+                    iconColor: Colors.white,
+                    tooltip: strings.alertsTitle,
+                    onPressed: () => showAlertsSheet(
+                      context,
+                      controller: controller,
+                    ),
+                  ),
                   IconButton(
                     onPressed: widget.onOpenDrawer,
+                    padding: const EdgeInsets.all(6),
+                    constraints: const BoxConstraints(
+                      minWidth: 38,
+                      minHeight: 38,
+                    ),
                     icon: const Icon(
                       Icons.menu_rounded,
                       color: Colors.white,
@@ -257,11 +276,19 @@ class _LedgerScreenState extends State<LedgerScreen> {
                               totalIncome,
                               symbol: settings.currencySymbol,
                             ),
-                            style: const TextStyle(
-                              color: Color(0xFF34D399),
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                              fontFeatures: [FontFeature.tabularFigures()],
+                            style: TextStyle(
+                              color: AppColors.incomeOnDark,
+                              fontSize: totalIncome > totalExpense
+                                  ? 15
+                                  : (totalExpense > totalIncome ? 13 : 13.5),
+                              fontWeight: totalIncome > totalExpense
+                                  ? FontWeight.w900
+                                  : (totalExpense > totalIncome
+                                      ? FontWeight.w500
+                                      : FontWeight.w700),
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                           const SizedBox(width: 6),
@@ -271,13 +298,13 @@ class _LedgerScreenState extends State<LedgerScreen> {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.income.withAlpha(38),
+                              color: AppColors.incomeOnDark.withAlpha(38),
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
                               '${savingsRate >= 0 ? '+' : ''}${savingsRate.toStringAsFixed(0)}%',
                               style: const TextStyle(
-                                color: Color(0xFF6EE7B7),
+                                color: AppColors.incomeOnDark,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -296,11 +323,19 @@ class _LedgerScreenState extends State<LedgerScreen> {
                               totalExpense,
                               symbol: settings.currencySymbol,
                             ),
-                            style: const TextStyle(
-                              color: Color(0xFFFCA5A5),
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                              fontFeatures: [FontFeature.tabularFigures()],
+                            style: TextStyle(
+                              color: AppColors.blushPink,
+                              fontSize: totalExpense > totalIncome
+                                  ? 15
+                                  : (totalIncome > totalExpense ? 13 : 13.5),
+                              fontWeight: totalExpense > totalIncome
+                                  ? FontWeight.w900
+                                  : (totalIncome > totalExpense
+                                      ? FontWeight.w500
+                                      : FontWeight.w700),
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                         ],
@@ -351,9 +386,15 @@ class _LedgerScreenState extends State<LedgerScreen> {
                 ),
               ),
             ),
+                  const SizedBox(height: 14),
+                  WaveTransition(bottomColor: sheetColor, height: 36),
+                ],
+              ),
+            ),
+          ),
 
             if (_activeTab == _LedgerTab.categories) ...[
-              const SizedBox(height: 10),
+              const SizedBox(height: 6),
               SizedBox(
                 height: 36,
                 child: ListView.separated(
@@ -382,13 +423,13 @@ class _LedgerScreenState extends State<LedgerScreen> {
 
             // Transactions Section Header
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
               child: Row(
                 children: [
                   Text(
                     isBn ? 'লেনদেন তালিকা' : 'Transactions',
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: scheme.onSurface,
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                     ),
@@ -400,13 +441,13 @@ class _LedgerScreenState extends State<LedgerScreen> {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withAlpha(16),
+                      color: scheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
                       '${filtered.length} ${isBn ? 'টি' : 'items'}',
                       style: TextStyle(
-                        color: Colors.white.withAlpha(185),
+                        color: scheme.onSurface.withAlpha(185),
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
                       ),
@@ -423,7 +464,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                       child: Text(
                         strings.noTransactionsTitle,
                         style: TextStyle(
-                          color: Colors.white.withAlpha(155),
+                          color: scheme.onSurface.withAlpha(155),
                           fontSize: 14,
                         ),
                       ),
@@ -432,7 +473,9 @@ class _LedgerScreenState extends State<LedgerScreen> {
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
                       itemCount: filtered.length,
                       separatorBuilder: (_, __) => Divider(
-                        color: Colors.white.withAlpha(16),
+                        color: isDark
+                            ? AppColors.darkBorder
+                            : AppColors.paleMist,
                       ),
                       itemBuilder: (context, index) {
                         final item = filtered[index];
@@ -442,6 +485,13 @@ class _LedgerScreenState extends State<LedgerScreen> {
                           item.type,
                         );
                         final isExpense = item.type == TransactionType.expense;
+                        final amountColor = isExpense
+                            ? (isDark
+                                ? AppColors.expenseOnDark
+                                : AppColors.expense)
+                            : (isDark
+                                ? AppColors.incomeOnDark
+                                : AppColors.income);
 
                         return Dismissible(
                           key: ValueKey('ledger_${item.id}'),
@@ -467,7 +517,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                                   content: Text(strings.entryDeleted),
                                   action: SnackBarAction(
                                     label: strings.undo,
-                                    textColor: AppColors.indigoLight,
+                                    textColor: scheme.primary,
                                     onPressed: () =>
                                         controller.addTransaction(item),
                                   ),
@@ -492,12 +542,19 @@ class _LedgerScreenState extends State<LedgerScreen> {
                                     width: 40,
                                     height: 40,
                                     decoration: BoxDecoration(
-                                      color: Colors.white.withAlpha(16),
+                                      color: isDark
+                                          ? AppColors.darkSurfaceElevated
+                                          : AppColors.lightSurface,
                                       borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: isDark
+                                            ? AppColors.darkBorder
+                                            : AppColors.paleMist,
+                                      ),
                                     ),
                                     child: Icon(
                                       cat.icon,
-                                      color: Colors.white.withAlpha(220),
+                                      color: scheme.primary,
                                       size: 19,
                                     ),
                                   ),
@@ -511,8 +568,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
                                           item.title,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            color: Colors.white,
+                                          style: TextStyle(
+                                            color: scheme.onSurface,
                                             fontSize: 14,
                                             fontWeight: FontWeight.w600,
                                           ),
@@ -523,7 +580,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
-                                            color: Colors.white.withAlpha(135),
+                                            color: scheme.onSurface
+                                                .withAlpha(145),
                                             fontSize: 11.5,
                                           ),
                                         ),
@@ -539,9 +597,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                                       isExpense: isExpense,
                                     ),
                                     style: TextStyle(
-                                      color: isExpense
-                                          ? Colors.white.withAlpha(235)
-                                          : const Color(0xFF34D399),
+                                      color: amountColor,
                                       fontSize: 14,
                                       fontWeight: FontWeight.w700,
                                       fontFeatures: const [
@@ -559,7 +615,6 @@ class _LedgerScreenState extends State<LedgerScreen> {
             ),
           ],
         ),
-      ),
     );
   }
 }
@@ -583,13 +638,13 @@ class _CardFilterTab extends StatelessWidget {
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: selected ? AppColors.indigoGlow : Colors.transparent,
+          color: selected ? AppColors.sageAqua : Colors.transparent,
           borderRadius: BorderRadius.circular(999),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: selected ? Colors.white : Colors.white.withAlpha(155),
+            color: selected ? AppColors.lightText : Colors.white.withAlpha(165),
             fontSize: 12,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           ),

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:taka_gelo_koi/core/theme/app_theme.dart';
 import 'package:taka_gelo_koi/data/local_storage_service.dart';
 import 'package:taka_gelo_koi/main.dart';
 import 'package:taka_gelo_koi/models/app_settings.dart';
+import 'package:taka_gelo_koi/models/finance_mode.dart';
+import 'package:taka_gelo_koi/screens/ledger_screen.dart';
 import 'package:taka_gelo_koi/state/finance_controller.dart';
 
 void main() {
@@ -20,30 +23,68 @@ void main() {
     await tester.pumpWidget(TakaGeloKoiApp(controller: controller));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Taka Gelo Koi'), findsOneWidget);
+    expect(find.textContaining('Guest User'), findsOneWidget);
+    expect(find.text('Taka Gelo Koi'), findsNothing);
     expect(find.textContaining('৳'), findsWidgets);
 
-    // Switch language to English
-    await tester.tap(find.text('EN'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Current Balance'), findsOneWidget);
+    // Language & theme toggles are in the sidebar, not the top bar
+    expect(find.text('EN'), findsNothing);
+    // Dashboard keeps only Daily pill; Business & Study are in the sidebar
+    expect(find.text('Daily'), findsNothing); // Bengali default before switching to English
+    expect(find.text('Business'), findsNothing);
+    expect(find.text('Study'), findsNothing);
 
-    // Open and close sidebar drawer
+    // Open sidebar drawer, switch language to English and switch to Study mode
     await tester.tap(find.byIcon(Icons.menu_rounded).first);
     await tester.pumpAndSettle();
-    expect(find.text('FINANCE MODE'), findsOneWidget);
-    await tester.tapAt(const Offset(750, 300));
-    await tester.pumpAndSettle();
-
-    // Switch directly to Study tab on dashboard
-    await tester.tap(find.text('Study').first);
-    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('Academic vs Pocket Split'),
-      200,
-      scrollable: find.byType(Scrollable).first,
+      find.text('Switch to English'),
+      100,
+      scrollable: find.descendant(
+        of: find.byType(Drawer),
+        matching: find.byType(Scrollable),
+      ),
     );
-    expect(find.text('Academic vs Pocket Split'), findsOneWidget);
+    await tester.tap(find.text('Switch to English'));
+    await tester.pumpAndSettle();
+    expect(find.text('FINANCE MODE'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Student Budget Mode'),
+      -100,
+      scrollable: find.descendant(
+        of: find.byType(Drawer),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.tap(find.text('Student Budget Mode'));
+    await tester.pumpAndSettle();
+    expect(controller.activeMode, FinanceMode.study);
+    expect(find.textContaining('Current Balance'), findsOneWidget);
+    expect(find.text('Study'), findsOneWidget);
+    expect(find.text('Daily'), findsNothing);
+    expect(find.text('Business'), findsNothing);
+
+    // Tapping the swap pill cycles Study -> Daily -> Business -> Study
+    await tester.tap(find.byIcon(Icons.swap_horiz_rounded));
+    await tester.pumpAndSettle();
+    expect(controller.activeMode, FinanceMode.daily);
+    expect(find.text('Daily'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.swap_horiz_rounded));
+    await tester.pumpAndSettle();
+    expect(controller.activeMode, FinanceMode.business);
+    expect(find.text('Business'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.swap_horiz_rounded));
+    await tester.pumpAndSettle();
+    expect(controller.activeMode, FinanceMode.study);
+
+    // Tap top-right notification icon to open Alerts sheet
+    await tester.tap(find.byTooltip('Alerts').first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Alerts'), findsWidgets);
+    await tester.tap(find.byIcon(Icons.close_rounded).last);
+    await tester.pumpAndSettle();
 
     // Open Quick Entry sheet and add an expense
     await tester.tap(find.byKey(const ValueKey('quick_entry_fab')));
@@ -56,11 +97,133 @@ void main() {
     await tester.tap(find.textContaining('Save Entry'));
     await tester.pumpAndSettle();
 
+    // Open Ledger tab and verify the saved entry appears there
+    await tester.tap(find.byIcon(Icons.bar_chart_rounded).last);
+    await tester.pumpAndSettle();
+    expect(find.text('Lab Notebook'), findsOneWidget);
+
+    // Return to Home tab and verify 3x3 quick-action grid + Savings Goals
+    await tester.tap(find.byIcon(Icons.home_rounded).last);
+    await tester.pumpAndSettle();
+    expect(find.text('Ledger'), findsOneWidget);
+    expect(find.text('Backup'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Lab Notebook'),
-      -200,
+      find.text('Savings Goals'),
+      200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Lab Notebook'), findsOneWidget);
+    await tester.tap(find.text('Savings Goals'));
+    await tester.pumpAndSettle();
+    expect(find.text('New Goal'), findsOneWidget);
+  });
+
+  testWidgets('edits display name in Settings without assertion errors',
+      (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = await LocalStorageService.create();
+    final controller = FinanceController(storage);
+    await controller.init();
+
+    await tester.pumpWidget(TakaGeloKoiApp(controller: controller));
+    await tester.pumpAndSettle();
+
+    // Open Settings tab from bottom navigation dock
+    await tester.tap(find.byIcon(Icons.settings_outlined).last);
+    await tester.pumpAndSettle();
+
+    // Tap profile card to edit name
+    await tester.tap(find.text('Guest User'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).last, 'Ruhul Amin');
+    await tester.tap(find.text('নিশ্চিত করুন'));
+    await tester.pumpAndSettle();
+
+    expect(controller.settings.userName, 'Ruhul Amin');
+    expect(find.text('Ruhul Amin'), findsWidgets);
+  });
+
+  testWidgets('toggles light and dark theme across all pages',
+      (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = await LocalStorageService.create();
+    final controller = FinanceController(storage);
+    await controller.init();
+    await controller.setLanguage(AppLanguage.en);
+
+    await tester.pumpWidget(TakaGeloKoiApp(controller: controller));
+    await tester.pumpAndSettle();
+
+    // Ledger starts in Light theme with light sheet container
+    await tester.tap(find.byIcon(Icons.bar_chart_rounded).last);
+    await tester.pumpAndSettle();
+    final ledgerLightBg = tester.widget<Container>(
+      find
+          .descendant(
+            of: find.byType(LedgerScreen),
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+    expect(ledgerLightBg.color, AppColors.lavenderSheet);
+
+    // Open drawer and toggle to Dark theme
+    await tester.tap(find.byIcon(Icons.menu_rounded).first);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Theme Mode'),
+      100,
+      scrollable: find.descendant(
+        of: find.byType(Drawer),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.tap(find.text('Theme Mode'));
+    await tester.pumpAndSettle();
+    expect(controller.settings.themeChoice, AppThemeChoice.dark);
+
+    // Close drawer and verify Ledger updated to Dark theme
+    await tester.tapAt(const Offset(360, 300));
+    await tester.pumpAndSettle();
+    final ledgerDarkBg = tester.widget<Container>(
+      find
+          .descendant(
+            of: find.byType(LedgerScreen),
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+    expect(ledgerDarkBg.color, AppColors.darkBg);
+
+    // Visit Analytics, Settings, Dues & Goals, and Home under Dark theme
+    await tester.tap(find.byIcon(Icons.analytics_outlined).last);
+    await tester.pumpAndSettle();
+    expect(
+      Theme.of(tester.element(find.text('Analytics').first)).brightness,
+      Brightness.dark,
+    );
+
+    await tester.tap(find.byIcon(Icons.settings_outlined).last);
+    await tester.pumpAndSettle();
+    expect(
+      Theme.of(tester.element(find.text('Settings').first)).brightness,
+      Brightness.dark,
+    );
+
+    await tester.tap(find.byIcon(Icons.home_rounded).last);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Dues & Loans'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Dues & Loans'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add Due'), findsOneWidget);
+    expect(
+      Theme.of(tester.element(find.text('Add Due').first)).brightness,
+      Brightness.dark,
+    );
   });
 }

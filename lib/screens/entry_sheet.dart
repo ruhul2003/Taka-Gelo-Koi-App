@@ -14,6 +14,7 @@ Future<void> showTransactionEntrySheet(
   required FinanceController controller,
   TransactionItem? existing,
   String? initialCategoryId,
+  TransactionType? initialType,
 }) {
   final isDark = Theme.of(context).brightness == Brightness.dark;
   return showModalBottomSheet<void>(
@@ -28,6 +29,7 @@ Future<void> showTransactionEntrySheet(
       controller: controller,
       existing: existing,
       initialCategoryId: initialCategoryId,
+      initialType: initialType,
     ),
   );
 }
@@ -37,11 +39,13 @@ class _TransactionEntrySheet extends StatefulWidget {
     required this.controller,
     this.existing,
     this.initialCategoryId,
+    this.initialType,
   });
 
   final FinanceController controller;
   final TransactionItem? existing;
   final String? initialCategoryId;
+  final TransactionType? initialType;
 
   @override
   State<_TransactionEntrySheet> createState() => _TransactionEntrySheetState();
@@ -66,7 +70,7 @@ class _TransactionEntrySheetState extends State<_TransactionEntrySheet> {
     super.initState();
     final existing = widget.existing;
     _mode = existing?.mode ?? widget.controller.activeMode;
-    _type = existing?.type ?? TransactionType.expense;
+    _type = existing?.type ?? widget.initialType ?? TransactionType.expense;
     _paymentMethod = existing?.paymentMethod ?? PaymentMethod.bkash;
     _date = existing?.date ?? DateTime.now();
 
@@ -204,7 +208,7 @@ class _TransactionEntrySheetState extends State<_TransactionEntrySheet> {
 
     final cardBg = isDark ? AppColors.darkSurfaceElevated : Colors.white;
     final subtleBg =
-        isDark ? AppColors.darkBg : const Color(0xFFE3E7F5);
+        isDark ? AppColors.darkBg : AppColors.paleMist;
     final enteredAmount = double.tryParse(_amountCtrl.text.trim()) ?? 0;
 
     return Padding(
@@ -442,12 +446,9 @@ class _TransactionEntrySheetState extends State<_TransactionEntrySheet> {
                 children: PaymentMethod.values.map((method) {
                   final selected = method == _paymentMethod;
                   final isLast = method == PaymentMethod.bankCard;
-                  final badgeColor = switch (method) {
-                    PaymentMethod.cash => const Color(0xFF475569),
-                    PaymentMethod.bkash => const Color(0xFFE2136E),
-                    PaymentMethod.nagad => const Color(0xFFF97316),
-                    PaymentMethod.bankCard => const Color(0xFF4F46E5),
-                  };
+                  final badgeColor = selected
+                      ? scheme.primary
+                      : scheme.onSurface.withAlpha(155);
                   final iconData = switch (method) {
                     PaymentMethod.cash => Icons.account_balance_wallet_outlined,
                     PaymentMethod.bkash => Icons.send_rounded,
@@ -471,10 +472,10 @@ class _TransactionEntrySheetState extends State<_TransactionEntrySheet> {
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
                               color: selected
-                                  ? AppColors.indigoGlow
+                                  ? scheme.primary
                                   : (isDark
                                       ? AppColors.darkBorder
-                                      : Colors.white),
+                                      : AppColors.paleMist),
                               width: selected ? 1.6 : 1.0,
                             ),
                             boxShadow: isDark
@@ -508,10 +509,10 @@ class _TransactionEntrySheetState extends State<_TransactionEntrySheet> {
                                   ),
                                   const Spacer(),
                                   if (selected)
-                                    const Icon(
+                                    Icon(
                                       Icons.check_circle_rounded,
                                       size: 15,
-                                      color: AppColors.indigoGlow,
+                                      color: scheme.primary,
                                     ),
                                 ],
                               ),
@@ -632,7 +633,11 @@ class _TransactionEntrySheetState extends State<_TransactionEntrySheet> {
                               value: cat.id,
                               child: Row(
                                 children: [
-                                  Icon(cat.icon, size: 15, color: cat.color),
+                                  Icon(
+                                    cat.icon,
+                                    size: 15,
+                                    color: scheme.primary,
+                                  ),
                                   const SizedBox(width: 6),
                                   Expanded(
                                     child: Text(
@@ -709,8 +714,8 @@ class _TransactionEntrySheetState extends State<_TransactionEntrySheet> {
                     child: FilledButton.icon(
                       onPressed: _save,
                       style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF202652),
-                        foregroundColor: Colors.white,
+                        backgroundColor: scheme.primary,
+                        foregroundColor: scheme.onPrimary,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                       icon: const Icon(Icons.check_circle_outline_rounded,

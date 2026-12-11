@@ -12,11 +12,15 @@ class CashflowBarChart extends StatelessWidget {
     required this.buckets,
     required this.incomeLabel,
     required this.expenseLabel,
+    this.incomeColor = AppColors.income,
+    this.expenseColor = AppColors.expense,
   });
 
   final List<DailyCashflowBucket> buckets;
   final String incomeLabel;
   final String expenseLabel;
+  final Color incomeColor;
+  final Color expenseColor;
 
   @override
   Widget build(BuildContext context) {
@@ -27,9 +31,9 @@ class CashflowBarChart extends StatelessWidget {
       children: [
         Row(
           children: [
-            _LegendDot(color: AppColors.income, label: incomeLabel),
+            _LegendDot(color: incomeColor, label: incomeLabel),
             const SizedBox(width: 16),
-            _LegendDot(color: AppColors.expense, label: expenseLabel),
+            _LegendDot(color: expenseColor, label: expenseLabel),
           ],
         ),
         const SizedBox(height: 16),
@@ -41,6 +45,8 @@ class CashflowBarChart extends StatelessWidget {
               buckets: buckets,
               gridColor: scheme.outline,
               labelColor: scheme.onSurface.withAlpha(155),
+              incomeColor: incomeColor,
+              expenseColor: expenseColor,
             ),
           ),
         ),
@@ -77,11 +83,15 @@ class _BarChartPainter extends CustomPainter {
     required this.buckets,
     required this.gridColor,
     required this.labelColor,
+    required this.incomeColor,
+    required this.expenseColor,
   });
 
   final List<DailyCashflowBucket> buckets;
   final Color gridColor;
   final Color labelColor;
+  final Color incomeColor;
+  final Color expenseColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -108,8 +118,8 @@ class _BarChartPainter extends CustomPainter {
     final slotWidth = size.width / buckets.length;
     final barWidth = math.min(11.0, slotWidth * 0.28);
 
-    final incomePaint = Paint()..color = AppColors.income;
-    final expensePaint = Paint()..color = AppColors.expense;
+    final incomePaint = Paint()..color = incomeColor;
+    final expensePaint = Paint()..color = expenseColor;
 
     for (var i = 0; i < buckets.length; i++) {
       final bucket = buckets[i];
@@ -162,6 +172,9 @@ class _BarChartPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _BarChartPainter oldDelegate) {
-    return oldDelegate.buckets != buckets || oldDelegate.gridColor != gridColor;
+    return oldDelegate.buckets != buckets ||
+        oldDelegate.gridColor != gridColor ||
+        oldDelegate.incomeColor != incomeColor ||
+        oldDelegate.expenseColor != expenseColor;
   }
 }

@@ -2,7 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:taka_gelo_koi/core/utils/formatters.dart';
 import 'package:taka_gelo_koi/data/local_storage_service.dart';
+import 'package:taka_gelo_koi/models/due_item.dart';
+import 'package:taka_gelo_koi/models/finance_alert.dart';
 import 'package:taka_gelo_koi/models/finance_mode.dart';
+import 'package:taka_gelo_koi/models/savings_goal.dart';
 import 'package:taka_gelo_koi/models/transaction_item.dart';
 import 'package:taka_gelo_koi/state/finance_controller.dart';
 
@@ -92,6 +95,145 @@ void main() {
 
       await controller.clearAllData();
       expect(controller.allTransactions, isEmpty);
+      expect(controller.allDues, isEmpty);
+      expect(controller.allGoals, isEmpty);
+    });
+
+    test('tracks dues and settles receivable into ledger', () async {
+      final beforeIncome = controller.totalIncome(FinanceMode.daily);
+      final due = DueItem(
+        id: 'due_test_1',
+        mode: FinanceMode.daily,
+        type: DueType.receivable,
+        personName: 'Hasan',
+        amount: 750,
+        createdAt: DateTime.now(),
+      );
+
+      await controller.addDue(due);
+      expect(
+        controller.duesForMode(FinanceMode.daily).any((d) => d.id == 'due_test_1'),
+        isTrue,
+      );
+      final expectedReceivable = controller.totalReceivable(FinanceMode.daily);
+      expect(expectedReceivable, greaterThanOrEqualTo(750));
+
+      await controller.settleDue(
+        'due_test_1',
+        recordTransaction: true,
+        paymentMethod: PaymentMethod.bkash,
+      );
+      expect(
+        controller
+            .duesForMode(FinanceMode.daily)
+            .firstWhere((d) => d.id == 'due_test_1')
+            .isSettled,
+        isTrue,
+      );
+      expect(controller.totalReceivable(FinanceMode.daily), expectedReceivable - 750);
+      expect(controller.totalIncome(FinanceMode.daily), beforeIncome + 750);
+    });
+
+    test('creates savings goals and deposits funds until complete', () async {
+      final goal = SavingsGoal(
+        id: 'goal_test_1',
+        mode: FinanceMode.study,
+        title: 'Course Fee',
+        targetAmount: 2000,
+        savedAmount: 500,
+        createdAt: DateTime.now(),
+      );
+
+      await controller.addGoal(goal);
+      expect(goal.progress, 0.25);
+      expect(goal.isCompleted, isFalse);
+
+      await controller.depositToGoal('goal_test_1', 1500);
+      final updated = controller
+          .goalsForMode(FinanceMode.study)
+          .firstWhere((g) => g.id == 'goal_test_1');
+      expect(updated.savedAmount, 2000);
+      expect(updated.isCompleted, isTrue);
+      expect(updated.remainingAmount, 0);
+    });
+
+    test('triggers alerts for payables due within 3 days and low balance',
+        () async {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+
+      await controller.clearAllData();
+      expect(controller.activeAlerts(FinanceMode.daily), isEmpty);
+
+      // Add balance above threshold (1000) so only payable alert fires
+      await controller.addTransaction(
+        TransactionItem(
+          id: 'tx_bal_1',
+          mode: FinanceMode.daily,
+          type: TransactionType.income,
+          title: 'Salary',
+          amount: 5000,
+          categoryId: 'daily_salary',
+          paymentMethod: PaymentMethod.cash,
+          date: now,
+        ),
+      );
+
+      // Payable due in 5 days -> should NOT alert yet
+      await controller.addDue(
+        DueItem(
+          id: 'due_far',
+          mode: FinanceMode.daily,
+          type: DueType.payable,
+          personName: 'Far Vendor',
+          amount: 400,
+          createdAt: now,
+          dueDate: today.add(const Duration(days: 5)),
+        ),
+      );
+      expect(controller.activeAlerts(FinanceMode.daily), isEmpty);
+
+      // Payable due in 3 days -> SHOULD alert
+      await controller.addDue(
+        DueItem(
+          id: 'due_soon',
+          mode: FinanceMode.daily,
+          type: DueType.payable,
+          personName: 'Internet Bill',
+          amount: 1200,
+          createdAt: now,
+          dueDate: today.add(const Duration(days: 3)),
+        ),
+      );
+      var alerts = controller.activeAlerts(FinanceMode.daily);
+      expect(alerts.length, 1);
+      expect(alerts.first.kind, FinanceAlertKind.upcomingPayable);
+
+      // Expense drops balance to 800 (<= 1000 default) -> low balance alert also fires
+      await controller.addTransaction(
+        TransactionItem(
+          id: 'tx_exp_low',
+          mode: FinanceMode.daily,
+          type: TransactionType.expense,
+          title: 'Groceries',
+          amount: 4200,
+          categoryId: 'daily_groceries',
+          paymentMethod: PaymentMethod.cash,
+          date: now,
+        ),
+      );
+      alerts = controller.activeAlerts(FinanceMode.daily);
+      expect(alerts.any((a) => a.kind == FinanceAlertKind.lowBalance), isTrue);
+
+      // Disabling low balance threshold removes low balance alert
+      await controller.setLowBalanceThreshold(0);
+      alerts = controller.activeAlerts(FinanceMode.daily);
+      expect(alerts.any((a) => a.kind == FinanceAlertKind.lowBalance), isFalse);
+      expect(alerts.length, 1);
+
+      // Settling the payable clears its alert
+      await controller.settleDue('due_soon', recordTransaction: false);
+      expect(controller.activeAlerts(FinanceMode.daily), isEmpty);
     });
   });
 }

@@ -64,7 +64,7 @@ class ModeSwitcher extends StatelessWidget {
                       _iconFor(mode),
                       size: 15,
                       color: selected
-                          ? Colors.white
+                          ? scheme.onPrimary
                           : scheme.onSurface.withAlpha(170),
                     ),
                     const SizedBox(width: 6),
@@ -78,7 +78,7 @@ class ModeSwitcher extends StatelessWidget {
                           fontWeight:
                               selected ? FontWeight.w600 : FontWeight.w500,
                           color: selected
-                              ? Colors.white
+                              ? scheme.onPrimary
                               : scheme.onSurface.withAlpha(185),
                         ),
                       ),

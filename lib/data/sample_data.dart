@@ -1,4 +1,6 @@
+import '../models/due_item.dart';
 import '../models/finance_mode.dart';
+import '../models/savings_goal.dart';
 import '../models/transaction_item.dart';
 
 class SampleData {
@@ -169,6 +171,112 @@ class SampleData {
         categoryId: 'study_books',
         paymentMethod: PaymentMethod.cash,
         date: daysAgo(4, 15),
+      ),
+    ];
+  }
+
+  static List<DueItem> buildInitialDues({bool isBengali = true}) {
+    final now = DateTime.now();
+    DateTime daysAgo(int days) => DateTime(now.year, now.month, now.day - days, 11);
+    DateTime daysAhead(int days) => DateTime(now.year, now.month, now.day + days);
+
+    return [
+      DueItem(
+        id: 'sample_due_d_1',
+        mode: FinanceMode.daily,
+        type: DueType.receivable,
+        personName: isBengali ? 'রাহিম (বন্ধু)' : 'Rahim (Friend)',
+        amount: 1500,
+        createdAt: daysAgo(3),
+        dueDate: daysAhead(4),
+        note: isBengali ? 'ডিনার বিল শেয়ার' : 'Dinner bill share',
+      ),
+      DueItem(
+        id: 'sample_due_d_2',
+        mode: FinanceMode.daily,
+        type: DueType.payable,
+        personName: isBengali ? 'বাসার মালিক (গ্যাস বিল)' : 'Landlord (Gas Bill)',
+        amount: 1080,
+        createdAt: daysAgo(1),
+        dueDate: daysAhead(2),
+        note: isBengali ? 'চলতি মাসের বিল' : 'This month utility',
+      ),
+      DueItem(
+        id: 'sample_due_b_1',
+        mode: FinanceMode.business,
+        type: DueType.receivable,
+        personName: isBengali ? 'করিম ট্রেডার্স (বাকি)' : 'Karim Traders (Baki)',
+        amount: 4500,
+        createdAt: daysAgo(2),
+        dueDate: daysAhead(7),
+        note: isBengali ? 'ইনভয়েস #১০৪২ বাকি' : 'Invoice #1042 balance',
+      ),
+      DueItem(
+        id: 'sample_due_b_2',
+        mode: FinanceMode.business,
+        type: DueType.payable,
+        personName: isBengali ? 'ইসলামপুর পাইকারি স্টোর' : 'Islampur Wholesale',
+        amount: 3200,
+        createdAt: daysAgo(4),
+        dueDate: daysAhead(3),
+        note: isBengali ? 'স্টক বাকি' : 'Stock credit due',
+      ),
+      DueItem(
+        id: 'sample_due_s_1',
+        mode: FinanceMode.study,
+        type: DueType.receivable,
+        personName: isBengali ? 'সজীব (মেস)' : 'Sajib (Messmate)',
+        amount: 800,
+        createdAt: daysAgo(2),
+        dueDate: daysAhead(6),
+        note: isBengali ? 'বাজার ও ওয়াই-ফাই শেয়ার' : 'Bazaar & Wi-Fi split',
+      ),
+    ];
+  }
+
+  static List<SavingsGoal> buildInitialGoals({bool isBengali = true}) {
+    final now = DateTime.now();
+    DateTime daysAgo(int days) => DateTime(now.year, now.month, now.day - days, 10);
+    DateTime monthsAhead(int months) =>
+        DateTime(now.year, now.month + months, now.day);
+
+    return [
+      SavingsGoal(
+        id: 'sample_goal_d_1',
+        mode: FinanceMode.daily,
+        title: isBengali ? 'জরুরি তহবিল' : 'Emergency Fund',
+        targetAmount: 25000,
+        savedAmount: 8500,
+        createdAt: daysAgo(10),
+        targetDate: monthsAhead(4),
+        note: isBengali ? 'অপ্রত্যাশিত খরচের জন্য' : 'Safety buffer for essentials',
+      ),
+      SavingsGoal(
+        id: 'sample_goal_d_2',
+        mode: FinanceMode.daily,
+        title: isBengali ? 'ঈদ ও পরিবার ফান্ড' : 'Family & Eid Fund',
+        targetAmount: 15000,
+        savedAmount: 5000,
+        createdAt: daysAgo(5),
+        targetDate: monthsAhead(2),
+      ),
+      SavingsGoal(
+        id: 'sample_goal_b_1',
+        mode: FinanceMode.business,
+        title: isBengali ? 'ব্যবসায়িক মূলধন বৃদ্ধি' : 'Business Inventory Buffer',
+        targetAmount: 50000,
+        savedAmount: 18000,
+        createdAt: daysAgo(12),
+        targetDate: monthsAhead(3),
+      ),
+      SavingsGoal(
+        id: 'sample_goal_s_1',
+        mode: FinanceMode.study,
+        title: isBengali ? 'নতুন ল্যাপটপ তহবিল' : 'New Laptop Fund',
+        targetAmount: 55000,
+        savedAmount: 16500,
+        createdAt: daysAgo(14),
+        targetDate: monthsAhead(6),
       ),
     ];
   }

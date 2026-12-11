@@ -3,41 +3,56 @@ import 'package:flutter/material.dart';
 class AppColors {
   AppColors._();
 
-  // Signature Midnight Indigo & Violet Glow (from reference upper/lower dark panels)
-  static const Color midnightTop = Color(0xFF141932);
-  static const Color midnightBottom = Color(0xFF1E2547);
-  static const Color midnightCard = Color(0xFF1A203D);
-  static const Color midnightField = Color(0xFF232B4E);
-  static const Color indigo = Color(0xFF4F46E5);
-  static const Color indigoGlow = Color(0xFF6373FF);
-  static const Color indigoLight = Color(0xFF7B88FF);
+  // Core Ocean-Teal Fintech Palette (disciplined, vibrant, high-contrast)
+  static const Color blushPink = Color(0xFFFB7185);
+  static const Color warmTaupe = Color(0xFFCBD8E6);
+  static const Color iceWhite = Color(0xFFF4F7FA);
+  static const Color paleMist = Color(0xFFDCE5EE);
+  static const Color sageAqua = Color(0xFF2DD4BF);
+  static const Color slateTeal = Color(0xFF0D9488);
 
-  // Signature Lavender-Ice Neumorphic Surface (from reference lower/upper light sheets)
-  static const Color lavenderSheet = Color(0xFFEDF0FA);
-  static const Color lavenderTile = Color(0xFFF6F8FE);
-  static const Color lavenderShadowDark = Color(0xFFD0D7EC);
+  // Header & Dark Panel Tones (Deep Ocean Navy-Teal)
+  static const Color midnightTop = Color(0xFF0B253C);
+  static const Color midnightBottom = Color(0xFF144862);
+  static const Color midnightCard = Color(0xFF10344A);
+  static const Color midnightField = Color(0xFF184863);
+  static const Color indigo = slateTeal;
+  static const Color indigoGlow = slateTeal;
+  static const Color indigoLight = sageAqua;
+
+  // Light Sheet & Soft Neumorphic Surfaces
+  static const Color lavenderSheet = iceWhite;
+  static const Color lavenderTile = Color(0xFFFFFFFF);
+  static const Color lavenderShadowDark = warmTaupe;
   static const Color lavenderShadowLight = Color(0xFFFFFFFF);
 
   // Semantic colors
-  static const Color income = Color(0xFF10B981);
-  static const Color expense = Color(0xFFEF4444);
-  static const Color warning = Color(0xFFF59E0B);
+  static const Color income = Color(0xFF059669);
+  static const Color incomeOnDark = Color(0xFF34D399);
+  static const Color expense = Color(0xFFE11D48);
+  static const Color expenseOnDark = blushPink;
+  static const Color warning = Color(0xFFD97706);
 
   // Dark palette
-  static const Color darkBg = Color(0xFF12162B);
-  static const Color darkSurface = Color(0xFF1A203B);
-  static const Color darkSurfaceElevated = Color(0xFF232A4A);
-  static const Color darkBorder = Color(0xFF2D365E);
-  static const Color darkText = Color(0xFFF8FAFC);
-  static const Color darkTextMuted = Color(0xFF9AA5C4);
+  static const Color darkBg = Color(0xFF0A1622);
+  static const Color darkSurface = Color(0xFF122334);
+  static const Color darkSurfaceElevated = Color(0xFF1A3147);
+  static const Color darkBorder = Color(0xFF25425E);
+  static const Color darkText = Color(0xFFF4F8FB);
+  static const Color darkTextMuted = Color(0xFF94B0C7);
 
   // Light palette
-  static const Color lightBg = lavenderSheet;
-  static const Color lightSurface = lavenderTile;
-  static const Color lightSurfaceElevated = Color(0xFFE3E8F6);
-  static const Color lightBorder = Color(0xFFDCE2F3);
-  static const Color lightText = Color(0xFF171D36);
-  static const Color lightTextMuted = Color(0xFF6B7596);
+  static const Color lightBg = iceWhite;
+  static const Color lightSurface = Color(0xFFFFFFFF);
+  static const Color lightSurfaceElevated = Color(0xFFE7EFF6);
+  static const Color lightBorder = paleMist;
+  static const Color lightText = Color(0xFF0F2233);
+  static const Color lightTextMuted = Color(0xFF546E82);
+
+  /// Adaptive Ocean-Teal gradient for hero headers in light & dark mode.
+  static List<Color> heroGradient(bool isDark) => isDark
+      ? const [darkSurface, midnightTop]
+      : const [midnightTop, midnightBottom];
 }
 
 class AppTheme {
@@ -45,12 +60,12 @@ class AppTheme {
 
   static ThemeData dark() {
     const scheme = ColorScheme.dark(
-      primary: AppColors.indigoGlow,
-      onPrimary: Colors.white,
-      secondary: AppColors.income,
-      onSecondary: Colors.white,
-      error: AppColors.expense,
-      onError: Colors.white,
+      primary: AppColors.sageAqua,
+      onPrimary: AppColors.darkBg,
+      secondary: AppColors.sageAqua,
+      onSecondary: AppColors.darkBg,
+      error: AppColors.blushPink,
+      onError: AppColors.darkBg,
       surface: AppColors.darkSurface,
       onSurface: AppColors.darkText,
       outline: AppColors.darkBorder,
@@ -69,12 +84,12 @@ class AppTheme {
 
   static ThemeData light() {
     const scheme = ColorScheme.light(
-      primary: AppColors.indigoGlow,
-      onPrimary: Colors.white,
+      primary: AppColors.slateTeal,
+      onPrimary: AppColors.iceWhite,
       secondary: AppColors.income,
-      onSecondary: Colors.white,
+      onSecondary: AppColors.iceWhite,
       error: AppColors.expense,
-      onError: Colors.white,
+      onError: AppColors.iceWhite,
       surface: AppColors.lightSurface,
       onSurface: AppColors.lightText,
       outline: AppColors.lightBorder,
@@ -143,13 +158,13 @@ class AppTheme {
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
-          borderSide: const BorderSide(color: AppColors.expense),
+          borderSide: BorderSide(color: scheme.error),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: scheme.primary,
-          foregroundColor: Colors.white,
+          foregroundColor: scheme.onPrimary,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           shape: RoundedRectangleBorder(

@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../core/theme/app_theme.dart';
+
 /// Vector rendering of the Taka Gelo Koi wallet + Taka (৳) + wave emblem.
 class TakaWalletLogo extends StatelessWidget {
   const TakaWalletLogo({
@@ -21,11 +23,11 @@ class TakaWalletLogo extends StatelessWidget {
       height: size,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: showBackground ? const Color(0xFF151830) : Colors.transparent,
+          color: showBackground ? AppColors.midnightTop : Colors.transparent,
           borderRadius: BorderRadius.circular(radius),
           border: showBackground
               ? Border.all(
-                  color: const Color(0xFF6373FF).withAlpha(110),
+                  color: AppColors.sageAqua.withAlpha(115),
                   width: 1,
                 )
               : null,
@@ -39,9 +41,9 @@ class TakaWalletLogo extends StatelessWidget {
 }
 
 class _TakaWalletLogoPainter extends CustomPainter {
-  static const Color _bgColor = Color(0xFF151830);
-  static const Color _walletColor = Color(0xFFEAEFFF);
-  static const Color _accentColor = Color(0xFF454C8B);
+  static const Color _bgColor = AppColors.midnightTop;
+  static const Color _walletColor = AppColors.iceWhite;
+  static const Color _accentColor = AppColors.sageAqua;
 
   @override
   void paint(Canvas canvas, Size size) {

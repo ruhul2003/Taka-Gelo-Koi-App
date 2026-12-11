@@ -36,18 +36,15 @@ class AppSidebar extends StatelessWidget {
       backgroundColor: isDark ? AppColors.darkBg : AppColors.lavenderSheet,
       child: Column(
         children: [
-          // Midnight Indigo Brand Header
+          // Ocean-Teal Brand Header
           Container(
             width: double.infinity,
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [
-                  Color(0xFF0E1329),
-                  Color(0xFF1C2348),
-                ],
+                colors: AppColors.heroGradient(isDark),
               ),
             ),
             child: SafeArea(
@@ -143,6 +140,15 @@ class AppSidebar extends StatelessWidget {
                   },
                 ),
                 _SidebarNavTile(
+                  icon: Icons.flag_outlined,
+                  label: strings.navDuesGoals,
+                  selected: activeTabIndex == 4,
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    onSelectTab(4);
+                  },
+                ),
+                _SidebarNavTile(
                   icon: Icons.settings_outlined,
                   label: strings.navSettings,
                   selected: activeTabIndex == 3,
@@ -152,7 +158,7 @@ class AppSidebar extends StatelessWidget {
                   },
                 ),
                 const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                  padding: EdgeInsets.symmetric(vertical: 6, horizontal: 8),
                   child: Divider(),
                 ),
                 Padding(
@@ -186,10 +192,12 @@ class AppSidebar extends StatelessWidget {
                   );
                 }),
                 const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                  padding: EdgeInsets.symmetric(vertical: 6, horizontal: 8),
                   child: Divider(),
                 ),
                 ListTile(
+                  dense: true,
+                  visualDensity: VisualDensity.compact,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -197,10 +205,28 @@ class AppSidebar extends StatelessWidget {
                     isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
                   ),
                   title: Text(
-                    isDark ? strings.themeLight : strings.themeDark,
+                    strings.themeMode,
                     style: const TextStyle(
-                      fontSize: 15,
+                      fontSize: 14.5,
                       fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  trailing: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: scheme.primary.withAlpha(32),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      isDark ? strings.themeDark : strings.themeLight,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.primary,
+                      ),
                     ),
                   ),
                   onTap: () {
@@ -210,6 +236,8 @@ class AppSidebar extends StatelessWidget {
                   },
                 ),
                 ListTile(
+                  dense: true,
+                  visualDensity: VisualDensity.compact,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -217,8 +245,26 @@ class AppSidebar extends StatelessWidget {
                   title: Text(
                     isBn ? 'Switch to English' : 'বাংলায় দেখুন',
                     style: const TextStyle(
-                      fontSize: 15,
+                      fontSize: 14.5,
                       fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  trailing: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: scheme.primary.withAlpha(32),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      isBn ? 'বাং' : 'EN',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.primary,
+                      ),
                     ),
                   ),
                   onTap: () {
@@ -273,15 +319,17 @@ class _SidebarNavTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: ListTile(
+        dense: true,
+        visualDensity: VisualDensity.compact,
         selected: selected,
-        selectedTileColor: AppColors.indigoGlow.withAlpha(28),
+        selectedTileColor: scheme.primary.withAlpha(28),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
         ),
         leading: Icon(
           icon,
           color: selected
-              ? AppColors.indigoGlow
+              ? scheme.primary
               : scheme.onSurface.withAlpha(175),
         ),
         title: Text(
@@ -291,7 +339,7 @@ class _SidebarNavTile extends StatelessWidget {
           style: TextStyle(
             fontSize: 15,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-            color: selected ? AppColors.indigoGlow : scheme.onSurface,
+            color: selected ? scheme.primary : scheme.onSurface,
           ),
         ),
         onTap: onTap,

@@ -3,10 +3,10 @@ import 'package:flutter/services.dart';
 
 import '../core/l10n/app_strings.dart';
 import '../core/theme/app_theme.dart';
-import '../models/finance_mode.dart';
 import '../state/finance_controller.dart';
 import '../widgets/app_sidebar.dart';
 import 'analytics_screen.dart';
+import 'dues_goals_screen.dart';
 import 'entry_sheet.dart';
 import 'home_screen.dart';
 import 'ledger_screen.dart';
@@ -27,57 +27,17 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   int _tabIndex = 0;
+  int _duesGoalsSection = 0;
 
   void _openDrawer() {
     _scaffoldKey.currentState?.openDrawer();
-  }
-
-  Future<void> _openBudgetDialog(FinanceMode mode) async {
-    final strings = AppStrings(widget.controller.settings.isBengali);
-    final current = widget.controller.settings.budgetFor(mode);
-    final textCtrl = TextEditingController(
-      text: current.toStringAsFixed(0),
-    );
-
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text('${strings.editBudget} (${strings.modeLabel(mode)})'),
-        content: TextField(
-          controller: textCtrl,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: InputDecoration(
-            prefixText: '${widget.controller.settings.currencySymbol} ',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(strings.cancel),
-          ),
-          FilledButton(
-            onPressed: () {
-              final value = double.tryParse(textCtrl.text.trim());
-              if (value != null && value >= 0) {
-                widget.controller.setMonthlyBudget(mode, value);
-              }
-              Navigator.of(dialogContext).pop();
-            },
-            child: Text(strings.confirm),
-          ),
-        ],
-      ),
-    );
-    textCtrl.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings(widget.controller.settings.isBengali);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final barBg = isDark ? AppColors.darkSurface : const Color(0xFFF6F7FC);
+    final barBg = isDark ? AppColors.darkSurface : AppColors.iceWhite;
 
     return Scaffold(
       key: _scaffoldKey,
@@ -96,7 +56,10 @@ class _AppShellState extends State<AppShell> {
         children: [
           HomeScreen(
             controller: widget.controller,
-            onSeeAllLedger: () => _selectTab(1),
+            onOpenLedger: () => _selectTab(1),
+            onOpenAnalytics: () => _selectTab(2),
+            onOpenSettings: () => _selectTab(3),
+            onOpenDuesGoals: (section) => _openDuesGoals(section),
             onOpenDrawer: _openDrawer,
           ),
           LedgerScreen(
@@ -109,8 +72,12 @@ class _AppShellState extends State<AppShell> {
           ),
           SettingsScreen(
             controller: widget.controller,
-            onEditBudget: _openBudgetDialog,
             onOpenDrawer: _openDrawer,
+          ),
+          DuesGoalsScreen(
+            controller: widget.controller,
+            onOpenDrawer: _openDrawer,
+            initialSection: _duesGoalsSection,
           ),
         ],
       ),
@@ -133,7 +100,7 @@ class _AppShellState extends State<AppShell> {
                     border: Border.all(
                       color: isDark
                           ? AppColors.darkBorder
-                          : Colors.white.withAlpha(240),
+                          : AppColors.paleMist,
                     ),
                     boxShadow: [
                       BoxShadow(
@@ -208,19 +175,19 @@ class _AppShellState extends State<AppShell> {
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                             colors: [
-                              Color(0xFF6B7BFF),
-                              Color(0xFF4B56D8),
+                              AppColors.sageAqua,
+                              AppColors.slateTeal,
                             ],
                           ),
                           border: Border.all(
                             color: isDark
                                 ? AppColors.darkBg
-                                : AppColors.lavenderSheet,
+                                : AppColors.iceWhite,
                             width: 3.5,
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: AppColors.indigoGlow.withAlpha(125),
+                              color: AppColors.slateTeal.withAlpha(115),
                               blurRadius: 16,
                               offset: const Offset(0, 6),
                             ),
@@ -248,6 +215,14 @@ class _AppShellState extends State<AppShell> {
     HapticFeedback.selectionClick();
     setState(() => _tabIndex = index);
   }
+
+  void _openDuesGoals(int section) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _duesGoalsSection = section;
+      _tabIndex = 4;
+    });
+  }
 }
 
 class _NavIconDot extends StatelessWidget {
@@ -267,7 +242,7 @@ class _NavIconDot extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final color =
-        selected ? AppColors.indigoGlow : scheme.onSurface.withAlpha(135);
+        selected ? scheme.primary : scheme.onSurface.withAlpha(135);
 
     return Tooltip(
       message: tooltip,
@@ -283,8 +258,8 @@ class _NavIconDot extends StatelessWidget {
               duration: const Duration(milliseconds: 160),
               width: selected ? 4 : 0,
               height: selected ? 4 : 0,
-              decoration: const BoxDecoration(
-                color: AppColors.indigoGlow,
+              decoration: BoxDecoration(
+                color: scheme.primary,
                 shape: BoxShape.circle,
               ),
             ),

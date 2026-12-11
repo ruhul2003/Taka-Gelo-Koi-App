@@ -26,7 +26,7 @@ class MinimalCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = backgroundColor ?? scheme.surface;
     final border = borderColor ??
-        (isDark ? scheme.outline : Colors.white.withAlpha(220));
+        (isDark ? scheme.outline : AppColors.paleMist);
 
     final paddedChild = Padding(padding: padding, child: child);
 

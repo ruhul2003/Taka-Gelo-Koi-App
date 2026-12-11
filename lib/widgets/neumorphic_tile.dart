@@ -3,8 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../core/theme/app_theme.dart';
 
-/// Soft raised rounded-square tile inspired by the 3-column icon grid
-/// in the reference UI.
+/// Soft raised rounded-square tile with its value displayed inside the box
+/// and its label underneath.
 class NeumorphicTile extends StatelessWidget {
   const NeumorphicTile({
     super.key,
@@ -12,6 +12,9 @@ class NeumorphicTile extends StatelessWidget {
     required this.iconColor,
     required this.title,
     required this.subtitle,
+    this.allowMultilineValue = false,
+    this.emphasize = false,
+    this.subdued = false,
     this.onTap,
     this.selected = false,
   });
@@ -20,6 +23,9 @@ class NeumorphicTile extends StatelessWidget {
   final Color iconColor;
   final String title;
   final String subtitle;
+  final bool allowMultilineValue;
+  final bool emphasize;
+  final bool subdued;
   final VoidCallback? onTap;
   final bool selected;
 
@@ -42,24 +48,25 @@ class NeumorphicTile extends StatelessWidget {
         children: [
           AnimatedContainer(
             duration: const Duration(milliseconds: 180),
-            width: 72,
-            height: 72,
+            width: double.infinity,
+            height: 82,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
             decoration: BoxDecoration(
               color: tileBg,
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(20),
               border: Border.all(
                 color: selected
-                    ? AppColors.indigoGlow
+                    ? scheme.primary
                     : (isDark
                         ? AppColors.darkBorder
-                        : Colors.white.withAlpha(230)),
+                        : AppColors.paleMist),
                 width: selected ? 1.8 : 1.0,
               ),
               boxShadow: isDark
                   ? [
                       BoxShadow(
                         color: selected
-                            ? AppColors.indigoGlow.withAlpha(65)
+                            ? scheme.primary.withAlpha(65)
                             : Colors.black.withAlpha(80),
                         blurRadius: 14,
                         offset: const Offset(0, 6),
@@ -73,55 +80,79 @@ class NeumorphicTile extends StatelessWidget {
                       ),
                       BoxShadow(
                         color: selected
-                            ? AppColors.indigoGlow.withAlpha(60)
+                            ? scheme.primary.withAlpha(60)
                             : AppColors.lavenderShadowDark.withAlpha(185),
                         blurRadius: 14,
                         offset: const Offset(5, 7),
                       ),
                     ],
             ),
-            child: Center(
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      iconColor.withAlpha(42),
-                      iconColor.withAlpha(18),
-                    ],
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        iconColor.withAlpha(42),
+                        iconColor.withAlpha(18),
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  borderRadius: BorderRadius.circular(14),
+                  child: Icon(icon, color: iconColor, size: 16),
                 ),
-                child: Icon(icon, color: iconColor, size: 22),
-              ),
+                const SizedBox(height: 6),
+                if (allowMultilineValue)
+                  Text(
+                    subtitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      height: 1.15,
+                      color: scheme.onSurface,
+                    ),
+                  )
+                else
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      subtitle,
+                      maxLines: 1,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: emphasize ? 16 : (subdued ? 13.5 : 14.5),
+                        fontWeight: emphasize
+                            ? FontWeight.w900
+                            : (subdued ? FontWeight.w500 : FontWeight.w800),
+                        color: subdued
+                            ? scheme.onSurface.withAlpha(185)
+                            : scheme.onSurface,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
           const SizedBox(height: 8),
           Text(
             title,
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 13.5,
+              fontSize: 12.5,
               fontWeight: FontWeight.w700,
-              color: scheme.onSurface,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            subtitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: scheme.onSurface.withAlpha(135),
-              fontFeatures: const [FontFeature.tabularFigures()],
+              height: 1.2,
+              color: scheme.onSurface.withAlpha(210),
             ),
           ),
         ],
