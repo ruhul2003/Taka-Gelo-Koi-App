@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'core/theme/app_theme.dart';
 import 'data/local_storage_service.dart';
 import 'screens/app_shell.dart';
+import 'screens/auth_screen.dart';
 import 'state/finance_controller.dart';
 
 Future<void> main() async {
@@ -33,9 +34,36 @@ class TakaGeloKoiApp extends StatelessWidget {
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
           themeMode: controller.themeMode,
-          home: AppShell(controller: controller),
+          themeAnimationDuration: const Duration(milliseconds: 320),
+          themeAnimationCurve: Curves.easeInOutCubic,
+          scrollBehavior: const _SmoothScrollBehavior(),
+          home: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 340),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            child: controller.settings.isSignedIn
+                ? AppShell(
+                    key: const ValueKey('app_shell'),
+                    controller: controller,
+                  )
+                : AuthScreen(
+                    key: const ValueKey('auth_screen'),
+                    controller: controller,
+                  ),
+          ),
         );
       },
+    );
+  }
+}
+
+class _SmoothScrollBehavior extends MaterialScrollBehavior {
+  const _SmoothScrollBehavior();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) {
+    return const BouncingScrollPhysics(
+      parent: AlwaysScrollableScrollPhysics(),
     );
   }
 }

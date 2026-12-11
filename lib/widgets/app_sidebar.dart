@@ -7,6 +7,7 @@ import '../core/utils/formatters.dart';
 import '../models/app_settings.dart';
 import '../models/finance_mode.dart';
 import '../state/finance_controller.dart';
+import 'ocean_glass_backdrop.dart';
 import 'taka_logo.dart';
 
 class AppSidebar extends StatelessWidget {
@@ -33,9 +34,10 @@ class AppSidebar extends StatelessWidget {
     final overallBalance = controller.overallCurrentBalance();
 
     return Drawer(
-      backgroundColor: isDark ? AppColors.darkBg : AppColors.lavenderSheet,
-      child: Column(
-        children: [
+      backgroundColor: Colors.transparent,
+      child: OceanGlassBackdrop(
+        child: Column(
+          children: [
           // Ocean-Teal Brand Header
           Container(
             width: double.infinity,
@@ -273,6 +275,25 @@ class AppSidebar extends StatelessWidget {
                     );
                   },
                 ),
+                ListTile(
+                  dense: true,
+                  visualDensity: VisualDensity.compact,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  leading: const Icon(Icons.logout_rounded),
+                  title: Text(
+                    strings.signOutLabel,
+                    style: const TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    controller.signOut();
+                  },
+                ),
               ],
             ),
           ),
@@ -295,6 +316,7 @@ class AppSidebar extends StatelessWidget {
             ),
           ),
         ],
+        ),
       ),
     );
   }

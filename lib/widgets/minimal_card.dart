@@ -22,17 +22,34 @@ class MinimalCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = backgroundColor ?? scheme.surface;
     final border = borderColor ??
-        (isDark ? scheme.outline : AppColors.paleMist);
+        (isDark
+            ? Colors.white.withAlpha(32)
+            : Colors.white.withAlpha(235));
 
     final paddedChild = Padding(padding: padding, child: child);
 
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(borderRadius),
+        gradient: backgroundColor != null
+            ? null
+            : LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: isDark
+                    ? [
+                        Colors.white.withAlpha(20),
+                        Colors.white.withAlpha(8),
+                      ]
+                    : [
+                        Colors.white.withAlpha(212),
+                        Colors.white.withAlpha(148),
+                      ],
+              ),
+        color: backgroundColor,
+        border: Border.all(color: border, width: 1.05),
         boxShadow: isDark
             ? [
                 BoxShadow(
@@ -42,24 +59,21 @@ class MinimalCard extends StatelessWidget {
                 ),
               ]
             : [
-                const BoxShadow(
-                  color: AppColors.lavenderShadowLight,
+                BoxShadow(
+                  color: Colors.white.withAlpha(175),
                   blurRadius: 12,
-                  offset: Offset(-4, -4),
+                  offset: const Offset(-4, -4),
                 ),
                 BoxShadow(
-                  color: AppColors.lavenderShadowDark.withAlpha(170),
-                  blurRadius: 16,
-                  offset: const Offset(6, 8),
+                  color: AppColors.midnightTop.withAlpha(22),
+                  blurRadius: 18,
+                  offset: const Offset(4, 8),
                 ),
               ],
       ),
       child: Material(
-        color: bg,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(borderRadius),
-          side: BorderSide(color: border, width: 1),
-        ),
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(borderRadius),
         clipBehavior: Clip.antiAlias,
         child: onTap == null
             ? paddedChild

@@ -49,6 +49,14 @@ class AppColors {
   static const Color lightText = Color(0xFF0F2233);
   static const Color lightTextMuted = Color(0xFF546E82);
 
+  // Full-app Glassmorphism Backdrop Colors
+  static const Color lightGlassStart = Color(0xFFD8EEF3);
+  static const Color lightGlassMid = Color(0xFFECF6F8);
+  static const Color lightGlassEnd = Color(0xFFCDE9E8);
+  static const Color darkGlassStart = Color(0xFF050F1A);
+  static const Color darkGlassMid = Color(0xFF0B253C);
+  static const Color darkGlassEnd = Color(0xFF124156);
+
   /// Adaptive Ocean-Teal gradient for hero headers in light & dark mode.
   static List<Color> heroGradient(bool isDark) => isDark
       ? const [darkSurface, midnightTop]

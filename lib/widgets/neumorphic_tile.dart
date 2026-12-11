@@ -34,8 +34,6 @@ class NeumorphicTile extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final scheme = Theme.of(context).colorScheme;
 
-    final tileBg = isDark ? AppColors.darkSurface : AppColors.lavenderTile;
-
     return GestureDetector(
       onTap: onTap == null
           ? null
@@ -52,15 +50,27 @@ class NeumorphicTile extends StatelessWidget {
             height: 82,
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
             decoration: BoxDecoration(
-              color: tileBg,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: isDark
+                    ? [
+                        Colors.white.withAlpha(22),
+                        Colors.white.withAlpha(9),
+                      ]
+                    : [
+                        Colors.white.withAlpha(218),
+                        Colors.white.withAlpha(155),
+                      ],
+              ),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
                 color: selected
                     ? scheme.primary
                     : (isDark
-                        ? AppColors.darkBorder
-                        : AppColors.paleMist),
-                width: selected ? 1.8 : 1.0,
+                        ? Colors.white.withAlpha(34)
+                        : Colors.white.withAlpha(235)),
+                width: selected ? 1.8 : 1.05,
               ),
               boxShadow: isDark
                   ? [
@@ -73,17 +83,17 @@ class NeumorphicTile extends StatelessWidget {
                       ),
                     ]
                   : [
-                      const BoxShadow(
-                        color: AppColors.lavenderShadowLight,
+                      BoxShadow(
+                        color: Colors.white.withAlpha(185),
                         blurRadius: 10,
-                        offset: Offset(-4, -4),
+                        offset: const Offset(-4, -4),
                       ),
                       BoxShadow(
                         color: selected
                             ? scheme.primary.withAlpha(60)
-                            : AppColors.lavenderShadowDark.withAlpha(185),
-                        blurRadius: 14,
-                        offset: const Offset(5, 7),
+                            : AppColors.midnightTop.withAlpha(24),
+                        blurRadius: 16,
+                        offset: const Offset(4, 8),
                       ),
                     ],
             ),

@@ -13,7 +13,7 @@ import '../state/finance_controller.dart';
 import '../widgets/midnight_top_header.dart';
 import '../widgets/minimal_card.dart';
 import '../widgets/notification_bell_button.dart';
-import '../widgets/wave_curve_clipper.dart';
+import '../widgets/ocean_glass_backdrop.dart';
 
 enum _DueFilter { all, receivable, payable, settled }
 
@@ -59,7 +59,6 @@ class _DuesGoalsScreenState extends State<DuesGoalsScreen> {
     final strings = AppStrings(isBn);
     final mode = controller.activeMode;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final sheetColor = isDark ? AppColors.darkBg : AppColors.lavenderSheet;
     final scheme = Theme.of(context).colorScheme;
 
     final receivableTotal = controller.totalReceivable(mode);
@@ -80,115 +79,106 @@ class _DuesGoalsScreenState extends State<DuesGoalsScreen> {
     final goalSavedTotal = controller.totalGoalSaved(mode);
     final goalTargetTotal = controller.totalGoalTarget(mode);
 
-    return Container(
-      color: sheetColor,
+    return OceanGlassBackdrop(
       child: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: AppColors.heroGradient(isDark),
-                ),
-              ),
-              child: SafeArea(
-                bottom: false,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    MidnightTopHeader(
-                      userName: settings.userName,
-                      isBengali: isBn,
-                      onDarkBackground: true,
-                      alertCount: controller.triggeredAlerts(mode).length,
-                      onOpenAlerts: () => showAlertsSheet(
-                        context,
-                        controller: controller,
-                        onOpenDues: () => setState(() => _sectionIndex = 0),
-                      ),
-                      onOpenDrawer: widget.onOpenDrawer,
+            child: SafeArea(
+              bottom: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  MidnightTopHeader(
+                    userName: settings.userName,
+                    isBengali: isBn,
+                    onDarkBackground: isDark,
+                    alertCount: controller.triggeredAlerts(mode).length,
+                    onOpenAlerts: () => showAlertsSheet(
+                      context,
+                      controller: controller,
+                      onOpenDues: () => setState(() => _sectionIndex = 0),
                     ),
-
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 18),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Segmented Dues vs Goals Switcher
-                          Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withAlpha(14),
-                              borderRadius: BorderRadius.circular(16),
-                              border:
-                                  Border.all(color: Colors.white.withAlpha(24)),
-                            ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: _HeaderSegment(
-                                    label: strings.duesTitle,
-                                    selected: _sectionIndex == 0,
-                                    onTap: () =>
-                                        setState(() => _sectionIndex = 0),
-                                  ),
-                                ),
-                                Expanded(
-                                  child: _HeaderSegment(
-                                    label: strings.goalsTitle,
-                                    selected: _sectionIndex == 1,
-                                    onTap: () =>
-                                        setState(() => _sectionIndex = 1),
-                                  ),
-                                ),
-                              ],
-                            ),
+                    onOpenDrawer: widget.onOpenDrawer,
+                  ),
+                  FrostedGlassPanel(
+                    useDarkHeroTint: true,
+                    borderRadius: 24,
+                    margin: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Segmented Dues vs Goals Switcher
+                        Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withAlpha(14),
+                            borderRadius: BorderRadius.circular(16),
+                            border:
+                                Border.all(color: Colors.white.withAlpha(24)),
                           ),
-                          const SizedBox(height: 16),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: _HeaderSegment(
+                                  label: strings.duesTitle,
+                                  selected: _sectionIndex == 0,
+                                  onTap: () =>
+                                      setState(() => _sectionIndex = 0),
+                                ),
+                              ),
+                              Expanded(
+                                child: _HeaderSegment(
+                                  label: strings.goalsTitle,
+                                  selected: _sectionIndex == 1,
+                                  onTap: () =>
+                                      setState(() => _sectionIndex = 1),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
 
-                          if (_sectionIndex == 0)
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _SummaryGlassTile(
-                                    label: strings.receivableLabel,
-                                    amount: AppFormatters.formatCurrency(
-                                      receivableTotal,
-                                      symbol: settings.currencySymbol,
-                                    ),
-                                    accentColor: AppColors.incomeOnDark,
+                        if (_sectionIndex == 0)
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _SummaryGlassTile(
+                                  label: strings.receivableLabel,
+                                  amount: AppFormatters.formatCurrency(
+                                    receivableTotal,
+                                    symbol: settings.currencySymbol,
                                   ),
+                                  accentColor: AppColors.incomeOnDark,
                                 ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: _SummaryGlassTile(
-                                    label: strings.payableLabel,
-                                    amount: AppFormatters.formatCurrency(
-                                      payableTotal,
-                                      symbol: settings.currencySymbol,
-                                    ),
-                                    accentColor: AppColors.expenseOnDark,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: _SummaryGlassTile(
+                                  label: strings.payableLabel,
+                                  amount: AppFormatters.formatCurrency(
+                                    payableTotal,
+                                    symbol: settings.currencySymbol,
                                   ),
+                                  accentColor: AppColors.expenseOnDark,
                                 ),
-                              ],
-                            )
-                          else
-                            _SummaryGlassTile(
-                              label:
-                                  '${strings.totalSavedLabel} · ${strings.modeLabel(mode)}',
-                              amount:
-                                  '${AppFormatters.formatCurrency(goalSavedTotal, symbol: settings.currencySymbol)} / ${AppFormatters.formatCurrency(goalTargetTotal, symbol: settings.currencySymbol)}',
-                              accentColor: AppColors.sageAqua,
-                            ),
-                        ],
-                      ),
+                              ),
+                            ],
+                          )
+                        else
+                          _SummaryGlassTile(
+                            label:
+                                '${strings.totalSavedLabel} · ${strings.modeLabel(mode)}',
+                            amount:
+                                '${AppFormatters.formatCurrency(goalSavedTotal, symbol: settings.currencySymbol)} / ${AppFormatters.formatCurrency(goalTargetTotal, symbol: settings.currencySymbol)}',
+                            accentColor: AppColors.sageAqua,
+                          ),
+                      ],
                     ),
-                    const SizedBox(height: 18),
-                    WaveTransition(bottomColor: sheetColor, height: 54),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 14),
+                ],
               ),
             ),
           ),

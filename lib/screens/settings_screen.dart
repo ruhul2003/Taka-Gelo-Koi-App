@@ -9,6 +9,7 @@ import '../state/finance_controller.dart';
 import '../widgets/minimal_card.dart';
 import '../widgets/mode_switcher.dart';
 import '../widgets/notification_bell_button.dart';
+import '../widgets/ocean_glass_backdrop.dart';
 import '../widgets/taka_logo.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -28,40 +29,52 @@ class SettingsScreen extends StatelessWidget {
     final strings = AppStrings(isBn);
     final scheme = Theme.of(context).colorScheme;
 
-    return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 110),
-        children: [
-          Row(
-            children: [
-              const TakaWalletLogo(size: 40),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  strings.navSettings,
-                  style: const TextStyle(
-                    fontSize: 25,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.4,
+    return OceanGlassBackdrop(
+      child: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 110),
+          children: [
+            Row(
+              children: [
+                const TakaWalletLogo(size: 40),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    strings.navSettings,
+                    style: const TextStyle(
+                      fontSize: 25,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.4,
+                    ),
                   ),
                 ),
-              ),
-              NotificationBellButton(
-                count: controller.triggeredAlerts().length,
-                iconColor: scheme.onSurface,
-                tooltip: strings.alertsTitle,
-                onPressed: () => showAlertsSheet(
-                  context,
-                  controller: controller,
+                GlassIconButtonBox(
+                  child: NotificationBellButton(
+                    count: controller.triggeredAlerts().length,
+                    iconColor: scheme.onSurface,
+                    tooltip: strings.alertsTitle,
+                    onPressed: () => showAlertsSheet(
+                      context,
+                      controller: controller,
+                    ),
+                  ),
                 ),
-              ),
-              IconButton(
-                onPressed: onOpenDrawer,
-                icon: const Icon(Icons.menu_rounded, size: 24),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
+                const SizedBox(width: 8),
+                GlassIconButtonBox(
+                  child: IconButton(
+                    onPressed: onOpenDrawer,
+                    padding: const EdgeInsets.all(6),
+                    constraints: const BoxConstraints(
+                      minWidth: 38,
+                      minHeight: 38,
+                    ),
+                    icon: const Icon(Icons.menu_rounded, size: 22),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
 
           // Active Mode Switcher inside Settings
           _SectionTitle(
@@ -345,10 +358,21 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   onTap: () => _confirmClear(context, strings),
                 ),
+                const Divider(),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.logout_rounded),
+                  title: Text(
+                    strings.signOutLabel,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  onTap: controller.signOut,
+                ),
               ],
             ),
           ),
-        ],
+          ],
+        ),
       ),
     );
   }

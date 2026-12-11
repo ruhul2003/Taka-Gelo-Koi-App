@@ -12,8 +12,8 @@ import '../widgets/midnight_top_header.dart';
 import '../widgets/minimal_card.dart';
 import '../widgets/neumorphic_tile.dart';
 import '../widgets/notification_bell_button.dart';
+import '../widgets/ocean_glass_backdrop.dart';
 import '../widgets/study_split_card.dart';
-import '../widgets/wave_curve_clipper.dart';
 
 class AnalyticsScreen extends StatelessWidget {
   const AnalyticsScreen({
@@ -32,7 +32,6 @@ class AnalyticsScreen extends StatelessWidget {
     final strings = AppStrings(isBn);
     final mode = controller.activeMode;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final topSurface = isDark ? AppColors.darkBg : AppColors.lavenderSheet;
     final scheme = Theme.of(context).colorScheme;
 
     final breakdown = controller.expenseCategoryBreakdown();
@@ -48,12 +47,10 @@ class AnalyticsScreen extends StatelessWidget {
         : controller.savingsRatePercent();
     final buckets = controller.last7DaysCashflow();
 
-    return Container(
-      color: topSurface,
+    return OceanGlassBackdrop(
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
-          // Upper Lavender-Ice sheet (mirrors reference right phone)
           SafeArea(
             bottom: false,
             child: Column(
@@ -206,67 +203,52 @@ class AnalyticsScreen extends StatelessWidget {
                           ],
                         ),
                       ),
+                      const SizedBox(height: 14),
+                      FrostedGlassPanel(
+                        useDarkHeroTint: true,
+                        borderRadius: 24,
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              strings.cashflowTitle,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            DateCapsuleStrip(
+                              buckets: buckets,
+                              currencySymbol: settings.currencySymbol,
+                              isBengali: isBn,
+                            ),
+                            const SizedBox(height: 16),
+                            Theme(
+                              data: Theme.of(context).copyWith(
+                                colorScheme:
+                                    Theme.of(context).colorScheme.copyWith(
+                                          onSurface: Colors.white,
+                                          outline: Colors.white.withAlpha(26),
+                                        ),
+                              ),
+                              child: CashflowBarChart(
+                                buckets: buckets,
+                                incomeLabel: strings.income,
+                                expenseLabel: strings.expense,
+                                incomeColor: AppColors.incomeOnDark,
+                                expenseColor: AppColors.expenseOnDark,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 12),
-
-                // S-Curve dip into bottom cashflow section
-                WaveTransition(
-                  bottomColor:
-                      isDark ? AppColors.darkSurface : AppColors.midnightTop,
-                  height: 62,
-                  dropDownward: false,
-                ),
-              ],
-            ),
-          ),
-
-          // Lower Midnight / Deep Ocean Cashflow Section
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: isDark
-                    ? const [AppColors.darkSurface, AppColors.darkBg]
-                    : const [AppColors.midnightTop, AppColors.midnightBottom],
-              ),
-            ),
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 115),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  strings.cashflowTitle,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                DateCapsuleStrip(
-                  buckets: buckets,
-                  currencySymbol: settings.currencySymbol,
-                  isBengali: isBn,
-                ),
-                const SizedBox(height: 16),
-                Theme(
-                  data: Theme.of(context).copyWith(
-                    colorScheme: Theme.of(context).colorScheme.copyWith(
-                          onSurface: Colors.white,
-                          outline: Colors.white.withAlpha(26),
-                        ),
-                  ),
-                  child: CashflowBarChart(
-                    buckets: buckets,
-                    incomeLabel: strings.income,
-                    expenseLabel: strings.expense,
-                    incomeColor: AppColors.incomeOnDark,
-                    expenseColor: AppColors.expenseOnDark,
-                  ),
-                ),
+                const SizedBox(height: 115),
               ],
             ),
           ),

@@ -627,6 +627,34 @@ class FinanceController extends ChangeNotifier {
     await _storage.saveSettings(_settings);
   }
 
+  Future<void> completeAuth({
+    String? name,
+    String? email,
+    bool rememberMe = true,
+  }) async {
+    final trimmedName = name?.trim();
+    final trimmedEmail = email?.trim();
+    _settings = _settings.copyWith(
+      userName: (trimmedName != null && trimmedName.isNotEmpty)
+          ? trimmedName
+          : _settings.userName,
+      userEmail: (trimmedEmail != null && trimmedEmail.isNotEmpty)
+          ? trimmedEmail
+          : _settings.userEmail,
+      isSignedIn: true,
+    );
+    notifyListeners();
+    await _storage.saveSettings(
+      rememberMe ? _settings : _settings.copyWith(isSignedIn: false),
+    );
+  }
+
+  Future<void> signOut() async {
+    _settings = _settings.copyWith(isSignedIn: false);
+    notifyListeners();
+    await _storage.saveSettings(_settings);
+  }
+
   Future<void> setMonthlyBudget(FinanceMode mode, double amount) async {
     final updated = Map<FinanceMode, double>.from(_settings.monthlyBudgets);
     updated[mode] = amount.clamp(0, 100000000);

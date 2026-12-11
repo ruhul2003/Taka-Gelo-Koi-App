@@ -222,4 +222,30 @@ class AppStrings {
   String get lowBalanceLimit =>
       isBn ? 'কম ব্যালেন্স সতর্কতা সীমা' : 'Low Balance Alert Limit';
   String get alertsOff => isBn ? 'বন্ধ' : 'Off';
+
+  // Auth / Sign Up & Sign In
+  String get signOutLabel => isBn ? 'সাইন আউট' : 'Sign Out';
+  String get createAccountTitle => isBn ? 'নতুন অ্যাকাউন্ট' : 'Create Account';
+  String get createAccountSubtitle =>
+      isBn ? 'হিসাব শুরু করতে সাইন আপ করুন' : 'Sign up to get started';
+  String get welcomeBackTitle => isBn ? 'আবার স্বাগতম' : 'Welcome Back';
+  String get welcomeBackSubtitle =>
+      isBn ? 'চালিয়ে যেতে সাইন ইন করুন' : 'Sign in to continue';
+  String get fullNameHint => isBn ? 'পূর্ণ নাম' : 'Full Name';
+  String get usernameOrEmailHint =>
+      isBn ? 'ইউজারনেম বা ইমেইল' : 'Username or Email';
+  String get passwordHint => isBn ? 'পাসওয়ার্ড' : 'Password';
+  String get rememberMeLabel => isBn ? 'মনে রাখুন' : 'Remember Me';
+  String get forgotPasswordLabel =>
+      isBn ? 'পাসওয়ার্ড ভুলে গেছেন?' : 'Forgot Password?';
+  String get signUpButton => isBn ? 'সাইন আপ' : 'Sign Up';
+  String get loginButton => isBn ? 'লগইন' : 'Login';
+  String get orContinueWith =>
+      isBn ? 'অথবা এর মাধ্যমে চালিয়ে যান' : 'OR CONTINUE WITH';
+  String get alreadyHaveAccount =>
+      isBn ? 'আগে থেকেই অ্যাকাউন্ট আছে? সাইন ইন' : 'Already have an account? Sign In';
+  String get needAccount =>
+      isBn ? 'অ্যাকাউন্ট নেই? সাইন আপ করুন' : "Don't have an account? Sign Up";
+  String get authTagline =>
+      isBn ? 'হিসাব • সঞ্চয় • একসাথে এগিয়ে চলা' : 'TRACK • SAVE • GROW TOGETHER';
 }

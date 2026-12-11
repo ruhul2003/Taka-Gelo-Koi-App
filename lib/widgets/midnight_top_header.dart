@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'notification_bell_button.dart';
+import 'ocean_glass_backdrop.dart';
 import 'taka_logo.dart';
 
 /// Top header with compact logo + greeting on the left, and alerts/menu on the right.
@@ -48,20 +49,26 @@ class MidnightTopHeader extends StatelessWidget {
           ),
           const SizedBox(width: 6),
           if (onOpenAlerts != null)
-            NotificationBellButton(
-              count: alertCount,
-              iconColor: fgColor,
-              onPressed: onOpenAlerts!,
+            GlassIconButtonBox(
+              child: NotificationBellButton(
+                count: alertCount,
+                iconColor: fgColor,
+                onPressed: onOpenAlerts!,
+              ),
             ),
+          if (onOpenAlerts != null && onOpenDrawer != null)
+            const SizedBox(width: 8),
           if (onOpenDrawer != null)
-            IconButton(
-              onPressed: onOpenDrawer,
-              padding: const EdgeInsets.all(6),
-              constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
-              icon: Icon(
-                Icons.menu_rounded,
-                size: 24,
-                color: fgColor,
+            GlassIconButtonBox(
+              child: IconButton(
+                onPressed: onOpenDrawer,
+                padding: const EdgeInsets.all(6),
+                constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
+                icon: Icon(
+                  Icons.menu_rounded,
+                  size: 22,
+                  color: fgColor,
+                ),
               ),
             ),
         ],
