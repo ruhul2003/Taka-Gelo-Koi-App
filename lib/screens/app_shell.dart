@@ -7,6 +7,7 @@ import '../state/finance_controller.dart';
 import '../widgets/app_sidebar.dart';
 import '../widgets/ocean_glass_backdrop.dart';
 import 'analytics_screen.dart';
+import 'checklist_screen.dart';
 import 'dues_goals_screen.dart';
 import 'entry_sheet.dart';
 import 'home_screen.dart';
@@ -84,7 +85,7 @@ class _AppShellState extends State<AppShell>
         controller: widget.controller,
         onOpenLedger: () => _selectTab(1),
         onOpenAnalytics: () => _selectTab(2),
-        onOpenSettings: () => _selectTab(3),
+        onOpenChecklist: () => _selectTab(5),
         onOpenDuesGoals: (section) => _openDuesGoals(section),
         onOpenDrawer: _openDrawer,
       ),
@@ -104,6 +105,10 @@ class _AppShellState extends State<AppShell>
         controller: widget.controller,
         onOpenDrawer: _openDrawer,
         initialSection: _duesGoalsSection,
+      ),
+      ChecklistScreen(
+        controller: widget.controller,
+        onOpenDrawer: _openDrawer,
       ),
     ];
 

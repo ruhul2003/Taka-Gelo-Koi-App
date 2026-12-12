@@ -109,7 +109,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Ledger'), findsOneWidget);
     expect(find.text('Backup'), findsOneWidget);
-    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('Checklist'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Savings Goals'),
       200,
@@ -288,5 +288,23 @@ void main() {
     expect(controller.settings.isSignedIn, isTrue);
     expect(controller.settings.userName, 'Ruhul Amin');
     expect(find.textContaining('Ruhul Amin'), findsOneWidget);
+
+    // Open Checklist from Home grid and add an item
+    await tester.scrollUntilVisible(
+      find.text('Checklist'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Checklist'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add Item'), findsOneWidget);
+
+    await tester.tap(find.text('Add Item'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first, 'Buy Pens');
+    await tester.enterText(find.byType(TextFormField).at(1), '120');
+    await tester.tap(find.text('Save Entry'));
+    await tester.pumpAndSettle();
+    expect(find.text('Buy Pens'), findsOneWidget);
   });
 }

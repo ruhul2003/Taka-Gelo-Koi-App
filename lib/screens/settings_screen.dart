@@ -5,6 +5,7 @@ import '../core/l10n/app_strings.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/formatters.dart';
 import '../models/app_settings.dart';
+import '../services/auth_service.dart';
 import '../state/finance_controller.dart';
 import '../widgets/minimal_card.dart';
 import '../widgets/mode_switcher.dart';
@@ -368,6 +369,22 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   onTap: controller.signOut,
                 ),
+                const Divider(),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(
+                    Icons.person_remove_outlined,
+                    color: AppColors.expense,
+                  ),
+                  title: Text(
+                    isBn ? 'অ্যাকাউন্ট মুছুন' : 'Delete Account',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.expense,
+                    ),
+                  ),
+                  onTap: () => _confirmDeleteAccount(context, strings),
+                ),
               ],
             ),
           ),
@@ -428,6 +445,45 @@ class SettingsScreen extends StatelessWidget {
     );
     if (confirmed == true) {
       await controller.clearAllData();
+    }
+  }
+
+  Future<void> _confirmDeleteAccount(
+    BuildContext context,
+    AppStrings strings,
+  ) async {
+    final isBn = strings.isBn;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(isBn ? 'অ্যাকাউন্ট মুছে ফেলবেন?' : 'Delete account?'),
+        content: Text(
+          isBn
+              ? 'এতে আপনার অ্যাকাউন্ট এবং সংরক্ষিত সব হিসাব স্থায়ীভাবে মুছে যাবে।'
+              : 'This permanently deletes your account and all local finance records.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(strings.cancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.expense),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(strings.confirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      try {
+        await controller.deleteAccount();
+      } on AuthFailure catch (e) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message)),
+        );
+      }
     }
   }
 }

@@ -7,11 +7,13 @@ import '../data/local_storage_service.dart';
 import '../data/sample_data.dart';
 import '../models/app_settings.dart';
 import '../models/category_item.dart';
+import '../models/checklist_item.dart';
 import '../models/due_item.dart';
 import '../models/finance_alert.dart';
 import '../models/finance_mode.dart';
 import '../models/savings_goal.dart';
 import '../models/transaction_item.dart';
+import '../services/auth_service.dart';
 
 enum TimePeriodFilter {
   today,
@@ -52,13 +54,16 @@ class DailyCashflowBucket {
 }
 
 class FinanceController extends ChangeNotifier {
-  FinanceController(this._storage);
+  FinanceController(this._storage, {AuthService? authService})
+      : _auth = authService ?? LocalAuthService();
 
   final LocalStorageService _storage;
+  final AuthService _auth;
 
   List<TransactionItem> _transactions = [];
   List<DueItem> _dues = [];
   List<SavingsGoal> _goals = [];
+  List<ChecklistItem> _checklist = [];
   final Set<String> _dismissedAlertIds = {};
   AppSettings _settings = const AppSettings();
   TimePeriodFilter _periodFilter = TimePeriodFilter.month;
@@ -73,6 +78,7 @@ class FinanceController extends ChangeNotifier {
   List<TransactionItem> get allTransactions => List.unmodifiable(_transactions);
   List<DueItem> get allDues => List.unmodifiable(_dues);
   List<SavingsGoal> get allGoals => List.unmodifiable(_goals);
+  List<ChecklistItem> get allChecklistItems => List.unmodifiable(_checklist);
 
   ThemeMode get themeMode {
     switch (_settings.themeChoice) {
@@ -90,6 +96,7 @@ class FinanceController extends ChangeNotifier {
     _transactions = _storage.loadTransactions();
     _dues = _storage.loadDues();
     _goals = _storage.loadGoals();
+    _checklist = _storage.loadChecklist();
 
     if (!_storage.isSeeded && _transactions.isEmpty) {
       _transactions = SampleData.buildInitial(isBengali: _settings.isBengali);
@@ -103,6 +110,25 @@ class FinanceController extends ChangeNotifier {
       await _storage.saveDues(_dues);
       await _storage.saveGoals(_goals);
       await _storage.markDuesGoalsSeeded();
+    }
+
+    if (!_storage.isChecklistSeeded && _checklist.isEmpty) {
+      _checklist =
+          SampleData.buildInitialChecklist(isBengali: _settings.isBengali);
+      await _storage.saveChecklist(_checklist);
+      await _storage.markChecklistSeeded();
+    }
+
+    final currentAuth = _auth.currentUser();
+    if (_settings.isSignedIn && currentAuth != null) {
+      _settings = _settings.copyWith(
+        userName: currentAuth.displayName,
+        userEmail: currentAuth.email,
+      );
+    } else if (!_settings.isSignedIn && currentAuth != null) {
+      await _auth.signOut();
+    } else if (_auth is FirebaseAuthService && currentAuth == null) {
+      _settings = _settings.copyWith(isSignedIn: false);
     }
 
     _initialized = true;
@@ -355,6 +381,60 @@ class FinanceController extends ChangeNotifier {
 
   double totalGoalTarget([FinanceMode? mode]) {
     return goalsForMode(mode).fold(0.0, (sum, g) => sum + g.targetAmount);
+  }
+
+  // ---------------- CHECKLIST ----------------
+
+  List<ChecklistItem> checklistForMode([FinanceMode? mode]) {
+    final targetMode = mode ?? activeMode;
+    return _checklist.where((c) => c.mode == targetMode).toList();
+  }
+
+  int pendingChecklistCount([FinanceMode? mode]) {
+    return checklistForMode(mode).where((c) => !c.isChecked).length;
+  }
+
+  double totalChecklistEstimated([FinanceMode? mode]) {
+    return checklistForMode(mode)
+        .fold(0.0, (sum, c) => sum + (c.estimatedAmount ?? 0));
+  }
+
+  double remainingChecklistEstimated([FinanceMode? mode]) {
+    return checklistForMode(mode)
+        .where((c) => !c.isChecked)
+        .fold(0.0, (sum, c) => sum + (c.estimatedAmount ?? 0));
+  }
+
+  Future<void> addChecklistItem(ChecklistItem item) async {
+    _checklist = [item, ..._checklist]
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    notifyListeners();
+    await _storage.saveChecklist(_checklist);
+  }
+
+  Future<void> toggleChecklistItem(String id) async {
+    final index = _checklist.indexWhere((c) => c.id == id);
+    if (index == -1) return;
+    final current = _checklist[index];
+    _checklist = List<ChecklistItem>.from(_checklist)
+      ..[index] = current.copyWith(isChecked: !current.isChecked);
+    notifyListeners();
+    await _storage.saveChecklist(_checklist);
+  }
+
+  Future<void> deleteChecklistItem(String id) async {
+    _checklist = _checklist.where((c) => c.id != id).toList();
+    notifyListeners();
+    await _storage.saveChecklist(_checklist);
+  }
+
+  Future<void> clearCompletedChecklist([FinanceMode? mode]) async {
+    final targetMode = mode ?? activeMode;
+    _checklist = _checklist
+        .where((c) => c.mode != targetMode || !c.isChecked)
+        .toList();
+    notifyListeners();
+    await _storage.saveChecklist(_checklist);
   }
 
   // ---------------- ALERTS ----------------
@@ -649,9 +729,86 @@ class FinanceController extends ChangeNotifier {
     );
   }
 
+  Future<void> signUpWithEmail({
+    required String name,
+    required String email,
+    required String password,
+    bool rememberMe = true,
+  }) async {
+    final account = await _auth.signUpWithEmail(
+      name: name,
+      email: email,
+      password: password,
+    );
+    await completeAuth(
+      name: account.displayName,
+      email: account.email,
+      rememberMe: rememberMe,
+    );
+  }
+
+  Future<void> signInWithEmail({
+    required String email,
+    required String password,
+    bool rememberMe = true,
+  }) async {
+    final account = await _auth.signInWithEmail(
+      email: email,
+      password: password,
+    );
+    await completeAuth(
+      name: account.displayName,
+      email: account.email,
+      rememberMe: rememberMe,
+    );
+  }
+
+  Future<void> sendPasswordReset(String email) {
+    return _auth.sendPasswordReset(email);
+  }
+
+  Future<void> signInWithGoogle({bool rememberMe = true}) async {
+    final account = await _auth.signInWithGoogle();
+    await completeAuth(
+      name: account.displayName,
+      email: account.email,
+      rememberMe: rememberMe,
+    );
+  }
+
+  Future<void> signInAsGuest({bool rememberMe = true}) async {
+    final account = await _auth.signInAsGuest();
+    await completeAuth(
+      name: account.displayName,
+      email: account.email,
+      rememberMe: rememberMe,
+    );
+  }
+
   Future<void> signOut() async {
+    await _auth.signOut();
     _settings = _settings.copyWith(isSignedIn: false);
     notifyListeners();
+    await _storage.saveSettings(_settings);
+  }
+
+  Future<void> deleteAccount() async {
+    await _auth.deleteAccount();
+    _transactions = [];
+    _dues = [];
+    _goals = [];
+    _checklist = [];
+    _dismissedAlertIds.clear();
+    _settings = _settings.copyWith(
+      isSignedIn: false,
+      userName: 'Guest User',
+      userEmail: '',
+    );
+    notifyListeners();
+    await _storage.saveTransactions(_transactions);
+    await _storage.saveDues(_dues);
+    await _storage.saveGoals(_goals);
+    await _storage.saveChecklist(_checklist);
     await _storage.saveSettings(_settings);
   }
 
@@ -682,24 +839,31 @@ class FinanceController extends ChangeNotifier {
     _transactions = SampleData.buildInitial(isBengali: _settings.isBengali);
     _dues = SampleData.buildInitialDues(isBengali: _settings.isBengali);
     _goals = SampleData.buildInitialGoals(isBengali: _settings.isBengali);
+    _checklist =
+        SampleData.buildInitialChecklist(isBengali: _settings.isBengali);
     await _storage.markSeeded();
     await _storage.markDuesGoalsSeeded();
+    await _storage.markChecklistSeeded();
     notifyListeners();
     await _storage.saveTransactions(_transactions);
     await _storage.saveDues(_dues);
     await _storage.saveGoals(_goals);
+    await _storage.saveChecklist(_checklist);
   }
 
   Future<void> clearAllData() async {
     _transactions = [];
     _dues = [];
     _goals = [];
+    _checklist = [];
     await _storage.markSeeded();
     await _storage.markDuesGoalsSeeded();
+    await _storage.markChecklistSeeded();
     notifyListeners();
     await _storage.saveTransactions(_transactions);
     await _storage.saveDues(_dues);
     await _storage.saveGoals(_goals);
+    await _storage.saveChecklist(_checklist);
   }
 
   String exportAsJson() {
@@ -710,6 +874,7 @@ class FinanceController extends ChangeNotifier {
       'transactions': _transactions.map((e) => e.toJson()).toList(),
       'dues': _dues.map((e) => e.toJson()).toList(),
       'goals': _goals.map((e) => e.toJson()).toList(),
+      'checklist': _checklist.map((e) => e.toJson()).toList(),
     });
   }
 

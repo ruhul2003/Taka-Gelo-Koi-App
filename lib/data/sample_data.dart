@@ -1,3 +1,4 @@
+import '../models/checklist_item.dart';
 import '../models/due_item.dart';
 import '../models/finance_mode.dart';
 import '../models/savings_goal.dart';
@@ -277,6 +278,62 @@ class SampleData {
         savedAmount: 16500,
         createdAt: daysAgo(14),
         targetDate: monthsAhead(6),
+      ),
+    ];
+  }
+
+  static List<ChecklistItem> buildInitialChecklist({bool isBengali = true}) {
+    final now = DateTime.now();
+    DateTime hoursAgo(int hours) => now.subtract(Duration(hours: hours));
+
+    return [
+      ChecklistItem(
+        id: 'sample_chk_d_1',
+        mode: FinanceMode.daily,
+        title: isBengali ? 'সাপ্তাহিক চাল ও ডাল' : 'Rice & Lentils (5kg)',
+        estimatedAmount: 650,
+        createdAt: hoursAgo(2),
+      ),
+      ChecklistItem(
+        id: 'sample_chk_d_2',
+        mode: FinanceMode.daily,
+        title: isBengali ? 'ওয়াই-ফাই ও গ্যাস বিল' : 'Broadband & Gas Bill',
+        estimatedAmount: 1200,
+        createdAt: hoursAgo(5),
+      ),
+      ChecklistItem(
+        id: 'sample_chk_d_3',
+        mode: FinanceMode.daily,
+        title: isBengali ? 'বাসা ভাড়া রসিদ সংগ্রহ' : 'Collect Rent Receipt',
+        isChecked: true,
+        createdAt: hoursAgo(12),
+      ),
+      ChecklistItem(
+        id: 'sample_chk_b_1',
+        mode: FinanceMode.business,
+        title: isBengali ? 'প্যাকেজিং বক্স অর্ডার' : 'Order Packaging Boxes',
+        estimatedAmount: 1800,
+        createdAt: hoursAgo(3),
+      ),
+      ChecklistItem(
+        id: 'sample_chk_b_2',
+        mode: FinanceMode.business,
+        title: isBengali ? 'কুরিয়ার পেমেন্ট মিলানো' : 'Reconcile Courier COD',
+        createdAt: hoursAgo(8),
+      ),
+      ChecklistItem(
+        id: 'sample_chk_s_1',
+        mode: FinanceMode.study,
+        title: isBengali ? 'ল্যাব শিট প্রিন্ট' : 'Print Lab Sheets',
+        estimatedAmount: 180,
+        createdAt: hoursAgo(4),
+      ),
+      ChecklistItem(
+        id: 'sample_chk_s_2',
+        mode: FinanceMode.study,
+        title: isBengali ? 'মেস মিল হিসাব পরিশোধ' : 'Pay Mess Meal Balance',
+        estimatedAmount: 1500,
+        createdAt: hoursAgo(9),
       ),
     ];
   }

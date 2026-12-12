@@ -15,6 +15,8 @@ Future<void> showTransactionEntrySheet(
   TransactionItem? existing,
   String? initialCategoryId,
   TransactionType? initialType,
+  String? initialTitle,
+  double? initialAmount,
 }) {
   final isDark = Theme.of(context).brightness == Brightness.dark;
   return showModalBottomSheet<void>(
@@ -30,6 +32,8 @@ Future<void> showTransactionEntrySheet(
       existing: existing,
       initialCategoryId: initialCategoryId,
       initialType: initialType,
+      initialTitle: initialTitle,
+      initialAmount: initialAmount,
     ),
   );
 }
@@ -40,12 +44,16 @@ class _TransactionEntrySheet extends StatefulWidget {
     this.existing,
     this.initialCategoryId,
     this.initialType,
+    this.initialTitle,
+    this.initialAmount,
   });
 
   final FinanceController controller;
   final TransactionItem? existing;
   final String? initialCategoryId;
   final TransactionType? initialType;
+  final String? initialTitle;
+  final double? initialAmount;
 
   @override
   State<_TransactionEntrySheet> createState() => _TransactionEntrySheetState();
@@ -82,18 +90,19 @@ class _TransactionEntrySheetState extends State<_TransactionEntrySheet> {
       _categoryId = available.first.id;
     }
 
+    final prefillAmount = existing?.amount ?? widget.initialAmount;
     _amountCtrl = TextEditingController(
-      text: existing != null
-          ? (existing.amount == existing.amount.roundToDouble()
-              ? existing.amount.toStringAsFixed(0)
-              : existing.amount.toStringAsFixed(2))
+      text: prefillAmount != null
+          ? (prefillAmount == prefillAmount.roundToDouble()
+              ? prefillAmount.toStringAsFixed(0)
+              : prefillAmount.toStringAsFixed(2))
           : '',
     );
     _amountCtrl.addListener(() => setState(() {}));
     _noteCtrl = TextEditingController(
       text: existing != null
           ? (existing.note.isNotEmpty ? existing.note : existing.title)
-          : '',
+          : (widget.initialTitle ?? ''),
     );
     _counterpartyCtrl =
         TextEditingController(text: existing?.counterparty ?? '');

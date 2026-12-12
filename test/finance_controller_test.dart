@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:taka_gelo_koi/core/utils/formatters.dart';
 import 'package:taka_gelo_koi/data/local_storage_service.dart';
+import 'package:taka_gelo_koi/models/checklist_item.dart';
 import 'package:taka_gelo_koi/models/due_item.dart';
 import 'package:taka_gelo_koi/models/finance_alert.dart';
 import 'package:taka_gelo_koi/models/finance_mode.dart';
@@ -234,6 +235,49 @@ void main() {
       // Settling the payable clears its alert
       await controller.settleDue('due_soon', recordTransaction: false);
       expect(controller.activeAlerts(FinanceMode.daily), isEmpty);
+    });
+
+    test('adds, toggles, and clears completed checklist items', () async {
+      SharedPreferences.setMockInitialValues({});
+      final storage = await LocalStorageService.create();
+      final controller = FinanceController(storage);
+      await controller.init();
+      await controller.clearAllData();
+
+      await controller.addChecklistItem(
+        ChecklistItem(
+          id: 'chk_1',
+          mode: FinanceMode.daily,
+          title: 'Rice 5kg',
+          estimatedAmount: 650,
+          createdAt: DateTime.now(),
+        ),
+      );
+      await controller.addChecklistItem(
+        ChecklistItem(
+          id: 'chk_2',
+          mode: FinanceMode.daily,
+          title: 'Gas Bill',
+          estimatedAmount: 1080,
+          createdAt: DateTime.now(),
+        ),
+      );
+
+      expect(controller.checklistForMode(FinanceMode.daily).length, 2);
+      expect(controller.pendingChecklistCount(FinanceMode.daily), 2);
+      expect(controller.totalChecklistEstimated(FinanceMode.daily), 1730);
+      expect(controller.remainingChecklistEstimated(FinanceMode.daily), 1730);
+
+      await controller.toggleChecklistItem('chk_1');
+      expect(controller.pendingChecklistCount(FinanceMode.daily), 1);
+      expect(controller.remainingChecklistEstimated(FinanceMode.daily), 1080);
+
+      await controller.clearCompletedChecklist(FinanceMode.daily);
+      expect(controller.checklistForMode(FinanceMode.daily).length, 1);
+      expect(
+        controller.checklistForMode(FinanceMode.daily).first.id,
+        'chk_2',
+      );
     });
   });
 }

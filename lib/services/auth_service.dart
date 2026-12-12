@@ -1,0 +1,358 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+
+class AuthAccountInfo {
+  const AuthAccountInfo({
+    required this.uid,
+    required this.displayName,
+    required this.email,
+    this.isAnonymous = false,
+  });
+
+  final String uid;
+  final String displayName;
+  final String email;
+  final bool isAnonymous;
+}
+
+class AuthFailure implements Exception {
+  const AuthFailure({
+    required this.code,
+    required this.message,
+  });
+
+  final String code;
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+abstract class AuthService {
+  AuthAccountInfo? currentUser();
+
+  Future<AuthAccountInfo> signUpWithEmail({
+    required String name,
+    required String email,
+    required String password,
+  });
+
+  Future<AuthAccountInfo> signInWithEmail({
+    required String email,
+    required String password,
+  });
+
+  Future<void> sendPasswordReset(String email);
+
+  Future<AuthAccountInfo> signInWithGoogle();
+
+  Future<AuthAccountInfo> signInAsGuest();
+
+  Future<void> signOut();
+
+  Future<void> deleteAccount();
+}
+
+/// Real Firebase Authentication + Google Sign-In implementation for production.
+class FirebaseAuthService implements AuthService {
+  FirebaseAuthService({FirebaseAuth? auth}) : _auth = auth;
+
+  /// Web OAuth 2.0 client ID from `android/app/google-services.json` (`client_type: 3`).
+  static const String _webClientId =
+      '559515387615-4pvumkrh46r8418k386jctabu71i5vd1.apps.googleusercontent.com';
+
+  final FirebaseAuth? _auth;
+  Future<void>? _googleInitFuture;
+
+  FirebaseAuth get _firebaseAuth => _auth ?? FirebaseAuth.instance;
+
+  Future<void> _ensureGoogleInitialized() {
+    return _googleInitFuture ??= GoogleSignIn.instance.initialize(
+      serverClientId: _webClientId,
+    );
+  }
+
+  AuthAccountInfo _fromFirebaseUser(User user, {String? fallbackName}) {
+    final rawName = user.displayName?.trim() ?? '';
+    final email = user.email?.trim() ?? '';
+    final resolvedName = rawName.isNotEmpty
+        ? rawName
+        : (fallbackName != null && fallbackName.trim().isNotEmpty)
+            ? fallbackName.trim()
+            : (user.isAnonymous
+                ? 'Guest User'
+                : (email.contains('@') ? email.split('@').first : 'User'));
+    return AuthAccountInfo(
+      uid: user.uid,
+      displayName: resolvedName,
+      email: email,
+      isAnonymous: user.isAnonymous,
+    );
+  }
+
+  @override
+  AuthAccountInfo? currentUser() {
+    try {
+      final user = _firebaseAuth.currentUser;
+      return user == null ? null : _fromFirebaseUser(user);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<AuthAccountInfo> signUpWithEmail({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    try {
+      final credential = await _firebaseAuth.createUserWithEmailAndPassword(
+        email: email.trim(),
+        password: password,
+      );
+      final user = credential.user;
+      if (user == null) {
+        throw const AuthFailure(
+          code: 'no-user',
+          message: 'Account could not be created. Please try again.',
+        );
+      }
+      if (name.trim().isNotEmpty) {
+        await user.updateDisplayName(name.trim());
+        await user.reload();
+      }
+      return _fromFirebaseUser(
+        _firebaseAuth.currentUser ?? user,
+        fallbackName: name,
+      );
+    } on FirebaseAuthException catch (e) {
+      throw _mapFirebaseError(e);
+    }
+  }
+
+  @override
+  Future<AuthAccountInfo> signInWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    try {
+      final credential = await _firebaseAuth.signInWithEmailAndPassword(
+        email: email.trim(),
+        password: password,
+      );
+      final user = credential.user;
+      if (user == null) {
+        throw const AuthFailure(
+          code: 'no-user',
+          message: 'Sign in failed. Please try again.',
+        );
+      }
+      return _fromFirebaseUser(user);
+    } on FirebaseAuthException catch (e) {
+      throw _mapFirebaseError(e);
+    }
+  }
+
+  @override
+  Future<void> sendPasswordReset(String email) async {
+    try {
+      await _firebaseAuth.sendPasswordResetEmail(email: email.trim());
+    } on FirebaseAuthException catch (e) {
+      throw _mapFirebaseError(e);
+    }
+  }
+
+  @override
+  Future<AuthAccountInfo> signInWithGoogle() async {
+    try {
+      await _ensureGoogleInitialized();
+      if (!GoogleSignIn.instance.supportsAuthenticate()) {
+        throw const AuthFailure(
+          code: 'unsupported',
+          message: 'Google Sign-In is not supported on this device.',
+        );
+      }
+      final account = await GoogleSignIn.instance.authenticate();
+      final idToken = account.authentication.idToken;
+      final authorization = await account.authorizationClient
+          .authorizationForScopes(const ['email', 'profile']);
+      final accessToken = authorization?.accessToken;
+
+      if (idToken == null && accessToken == null) {
+        throw const AuthFailure(
+          code: 'missing-token',
+          message: 'Google did not return an authentication token.',
+        );
+      }
+
+      final oauthCredential = GoogleAuthProvider.credential(
+        idToken: idToken,
+        accessToken: accessToken,
+      );
+      final userCredential =
+          await _firebaseAuth.signInWithCredential(oauthCredential);
+      final user = userCredential.user;
+      if (user == null) {
+        throw const AuthFailure(
+          code: 'no-user',
+          message: 'Google sign in failed. Please try again.',
+        );
+      }
+      return _fromFirebaseUser(
+        user,
+        fallbackName: account.displayName ?? account.email,
+      );
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) {
+        throw const AuthFailure(
+          code: 'canceled',
+          message: 'Google sign in was canceled.',
+        );
+      }
+      throw AuthFailure(
+        code: e.code.name,
+        message: e.description ?? 'Google sign in failed (${e.code.name}).',
+      );
+    } on FirebaseAuthException catch (e) {
+      throw _mapFirebaseError(e);
+    }
+  }
+
+  @override
+  Future<AuthAccountInfo> signInAsGuest() async {
+    try {
+      final credential = await _firebaseAuth.signInAnonymously();
+      final user = credential.user;
+      if (user == null) {
+        throw const AuthFailure(
+          code: 'no-user',
+          message: 'Guest sign in failed. Please try again.',
+        );
+      }
+      return _fromFirebaseUser(user, fallbackName: 'Guest User');
+    } on FirebaseAuthException catch (e) {
+      throw _mapFirebaseError(e);
+    }
+  }
+
+  @override
+  Future<void> signOut() async {
+    try {
+      await _firebaseAuth.signOut();
+    } catch (_) {}
+    try {
+      await _ensureGoogleInitialized();
+      await GoogleSignIn.instance.signOut();
+    } catch (_) {}
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    final user = _firebaseAuth.currentUser;
+    if (user == null) return;
+    try {
+      await user.delete();
+      await signOut();
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'requires-recent-login') {
+        throw const AuthFailure(
+          code: 'requires-recent-login',
+          message:
+              'For security, please sign out and sign back in right before deleting your account.',
+        );
+      }
+      throw _mapFirebaseError(e);
+    }
+  }
+
+  AuthFailure _mapFirebaseError(FirebaseAuthException e) {
+    final msg = switch (e.code) {
+      'email-already-in-use' => 'An account already exists with this email.',
+      'invalid-email' => 'Please enter a valid email address.',
+      'weak-password' => 'Password is too weak (use at least 6 characters).',
+      'user-not-found' ||
+      'wrong-password' ||
+      'invalid-credential' =>
+        'Incorrect email or password.',
+      'user-disabled' => 'This account has been disabled.',
+      'too-many-requests' => 'Too many attempts. Please try again in a moment.',
+      'network-request-failed' =>
+        'No internet connection. Check your network and try again.',
+      'operation-not-allowed' =>
+        'This sign-in method is not enabled in Firebase Console.',
+      _ => e.message ?? 'Authentication failed (${e.code}).',
+    };
+    return AuthFailure(code: e.code, message: msg);
+  }
+}
+
+/// Offline auth fallback used in automated widget/unit tests.
+class LocalAuthService implements AuthService {
+  AuthAccountInfo? _user;
+
+  @override
+  AuthAccountInfo? currentUser() => _user;
+
+  @override
+  Future<AuthAccountInfo> signUpWithEmail({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    _user = AuthAccountInfo(
+      uid: 'local_${email.trim()}',
+      displayName: name.trim().isEmpty ? 'User' : name.trim(),
+      email: email.trim(),
+    );
+    return _user!;
+  }
+
+  @override
+  Future<AuthAccountInfo> signInWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    final trimmed = email.trim();
+    _user = AuthAccountInfo(
+      uid: 'local_$trimmed',
+      displayName: trimmed.contains('@') ? trimmed.split('@').first : trimmed,
+      email: trimmed,
+    );
+    return _user!;
+  }
+
+  @override
+  Future<void> sendPasswordReset(String email) async {}
+
+  @override
+  Future<AuthAccountInfo> signInWithGoogle() async {
+    _user = const AuthAccountInfo(
+      uid: 'local_google',
+      displayName: 'Google User',
+      email: 'google@example.com',
+    );
+    return _user!;
+  }
+
+  @override
+  Future<AuthAccountInfo> signInAsGuest() async {
+    _user = const AuthAccountInfo(
+      uid: 'local_guest',
+      displayName: 'Guest User',
+      email: '',
+      isAnonymous: true,
+    );
+    return _user!;
+  }
+
+  @override
+  Future<void> signOut() async {
+    _user = null;
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    _user = null;
+  }
+}

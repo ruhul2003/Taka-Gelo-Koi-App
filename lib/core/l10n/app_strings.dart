@@ -248,4 +248,24 @@ class AppStrings {
       isBn ? 'অ্যাকাউন্ট নেই? সাইন আপ করুন' : "Don't have an account? Sign Up";
   String get authTagline =>
       isBn ? 'হিসাব • সঞ্চয় • একসাথে এগিয়ে চলা' : 'TRACK • SAVE • GROW TOGETHER';
+
+  // Checklist
+  String get checklistTitle => isBn ? 'চেকলিস্ট' : 'Checklist';
+  String get addChecklistItem => isBn ? 'আইটেম যোগ' : 'Add Item';
+  String get checklistTitleHint =>
+      isBn ? 'যেমন: বাজার বা ওয়াই-ফাই বিল' : 'e.g. Groceries or Wi-Fi Bill';
+  String get estimatedCostOptional =>
+      isBn ? 'সম্ভাব্য খরচ (ঐচ্ছিক)' : 'Estimated Cost (Optional)';
+  String get pendingLabel => isBn ? 'বাকি' : 'Pending';
+  String get completedLabel => isBn ? 'সম্পন্ন' : 'Done';
+  String get clearDoneLabel => isBn ? 'সম্পন্ন মুছুন' : 'Clear Done';
+  String get logExpenseLabel => isBn ? 'খরচে যোগ' : 'Log Expense';
+  String get remainingEstimateLabel =>
+      isBn ? 'বাকি আনুমানিক খরচ' : 'Remaining Estimate';
+  String get totalPlannedLabel => isBn ? 'মোট তালিকা' : 'Total Planned';
+  String get noChecklistTitle =>
+      isBn ? 'কোনো চেকলিস্ট আইটেম নেই' : 'No checklist items';
+  String get noChecklistSubtitle => isBn
+      ? 'বাজার, বিল বা দরকারি কাজের তালিকা এখানে যোগ করুন।'
+      : 'Track shopping lists, bills to pay, or quick money to-dos.';
 }

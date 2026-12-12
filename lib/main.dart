@@ -1,15 +1,25 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import 'core/theme/app_theme.dart';
 import 'data/local_storage_service.dart';
 import 'screens/app_shell.dart';
 import 'screens/auth_screen.dart';
+import 'services/auth_service.dart';
 import 'state/finance_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await Firebase.initializeApp();
+  } catch (e) {
+    debugPrint('Firebase init error: $e');
+  }
   final storage = await LocalStorageService.create();
-  final controller = FinanceController(storage);
+  final controller = FinanceController(
+    storage,
+    authService: FirebaseAuthService(),
+  );
   await controller.init();
 
   runApp(TakaGeloKoiApp(controller: controller));

@@ -21,7 +21,7 @@ class HomeScreen extends StatelessWidget {
     required this.controller,
     required this.onOpenLedger,
     required this.onOpenAnalytics,
-    required this.onOpenSettings,
+    required this.onOpenChecklist,
     required this.onOpenDuesGoals,
     required this.onOpenDrawer,
   });
@@ -29,7 +29,7 @@ class HomeScreen extends StatelessWidget {
   final FinanceController controller;
   final VoidCallback onOpenLedger;
   final VoidCallback onOpenAnalytics;
-  final VoidCallback onOpenSettings;
+  final VoidCallback onOpenChecklist;
   final ValueChanged<int> onOpenDuesGoals;
   final VoidCallback onOpenDrawer;
 
@@ -561,9 +561,9 @@ class HomeScreen extends StatelessWidget {
                               ),
                             ),
                             _QuickSectionCard(
-                              icon: Icons.tune_rounded,
-                              title: strings.navSettings,
-                              onTap: onOpenSettings,
+                              icon: Icons.checklist_rounded,
+                              title: strings.checklistTitle,
+                              onTap: onOpenChecklist,
                             ),
                           ],
                         ),

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../core/l10n/app_strings.dart';
 import '../core/theme/app_theme.dart';
 import '../models/app_settings.dart';
+import '../services/auth_service.dart';
 import '../state/finance_controller.dart';
 import '../widgets/ocean_glass_backdrop.dart';
 import '../widgets/taka_logo.dart';
@@ -29,6 +30,7 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _obscurePassword = true;
   bool _rememberMe = true;
   bool _ctaPressed = false;
+  bool _isLoading = false;
 
   String? _nameError;
   String? _emailError;
@@ -55,7 +57,20 @@ class _AuthScreenState extends State<AuthScreen> {
     super.dispose();
   }
 
+  void _showNotice(String message, {bool isError = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          backgroundColor: isError ? AppColors.expense : null,
+          content: Text(message),
+        ),
+      );
+  }
+
   Future<void> _submit(AppStrings strings) async {
+    if (_isLoading) return;
     final name = _nameCtrl.text.trim();
     final email = _emailCtrl.text.trim();
     final password = _passwordCtrl.text;
@@ -67,15 +82,15 @@ class _AuthScreenState extends State<AuthScreen> {
     if (_isSignUp && name.isEmpty) {
       nameErr = strings.isBn ? 'আপনার নাম লিখুন' : 'Please enter your full name';
     }
-    if (email.isEmpty) {
+    if (email.isEmpty || !email.contains('@')) {
       emailErr = strings.isBn
-          ? 'ইউজারনেম বা ইমেইল লিখুন'
-          : 'Please enter username or email';
+          ? 'সঠিক ইমেইল লিখুন'
+          : 'Please enter a valid email address';
     }
-    if (password.length < 4) {
+    if (password.length < 6) {
       passErr = strings.isBn
-          ? 'কমপক্ষে ৪ অক্ষরের পাসওয়ার্ড দিন'
-          : 'Password must be at least 4 characters';
+          ? 'কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন'
+          : 'Password must be at least 6 characters';
     }
 
     if (nameErr != null || emailErr != null || passErr != null) {
@@ -87,31 +102,97 @@ class _AuthScreenState extends State<AuthScreen> {
       return;
     }
 
-    final resolvedName = _isSignUp
-        ? name
-        : (name.isNotEmpty
-            ? name
-            : (email.contains('@') ? email.split('@').first : email));
-
     HapticFeedback.mediumImpact();
-    await widget.controller.completeAuth(
-      name: resolvedName,
-      email: email,
-      rememberMe: _rememberMe,
-    );
+    setState(() => _isLoading = true);
+    try {
+      if (_isSignUp) {
+        await widget.controller.signUpWithEmail(
+          name: name,
+          email: email,
+          password: password,
+          rememberMe: _rememberMe,
+        );
+      } else {
+        await widget.controller.signInWithEmail(
+          email: email,
+          password: password,
+          rememberMe: _rememberMe,
+        );
+      }
+    } on AuthFailure catch (e) {
+      _showNotice(e.message, isError: true);
+    } catch (e) {
+      _showNotice('Sign in failed: $e', isError: true);
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
   }
 
-  Future<void> _continueWithProvider(String providerLabel) async {
+  Future<void> _sendResetEmail(bool isBn) async {
+    if (_isLoading) return;
+    final email = _emailCtrl.text.trim();
+    if (email.isEmpty || !email.contains('@')) {
+      setState(() {
+        _emailError = isBn
+            ? 'রিসেট লিংক পেতে আগে ইমেইল লিখুন'
+            : 'Enter your email address above first';
+      });
+      return;
+    }
+
+    setState(() => _isLoading = true);
+    try {
+      await widget.controller.sendPasswordReset(email);
+      _showNotice(
+        isBn
+            ? '$email ঠিকানায় পাসওয়ার্ড রিসেট ইমেইল পাঠানো হয়েছে।'
+            : 'Password reset link sent to $email.',
+      );
+    } on AuthFailure catch (e) {
+      _showNotice(e.message, isError: true);
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  Future<void> _signInWithGoogle() async {
+    if (_isLoading) return;
     HapticFeedback.selectionClick();
-    final existingName = widget.controller.settings.userName;
-    final name = _nameCtrl.text.trim().isNotEmpty
-        ? _nameCtrl.text.trim()
-        : (existingName != 'Guest User' ? existingName : providerLabel);
-    await widget.controller.completeAuth(
-      name: name,
-      email: _emailCtrl.text.trim(),
-      rememberMe: _rememberMe,
-    );
+    setState(() => _isLoading = true);
+    try {
+      await widget.controller.signInWithGoogle(rememberMe: _rememberMe);
+    } on AuthFailure catch (e) {
+      if (e.code != 'canceled') {
+        _showNotice(e.message, isError: true);
+      }
+    } catch (e) {
+      _showNotice('Google Sign-In failed: $e', isError: true);
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  Future<void> _signInAsGuest() async {
+    if (_isLoading) return;
+    HapticFeedback.selectionClick();
+    setState(() => _isLoading = true);
+    try {
+      await widget.controller.signInAsGuest(rememberMe: _rememberMe);
+    } on AuthFailure catch (e) {
+      _showNotice(e.message, isError: true);
+    } catch (e) {
+      _showNotice('Guest sign-in failed: $e', isError: true);
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
   }
 
   void _toggleMode() {
@@ -489,19 +570,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                 const Spacer(),
                                 if (!_isSignUp)
                                   GestureDetector(
-                                    onTap: () {
-                                      ScaffoldMessenger.of(context)
-                                        ..clearSnackBars()
-                                        ..showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                              isBn
-                                                  ? 'লোকাল অ্যাকাউন্ট — নতুন পাসওয়ার্ড দিয়ে সরাসরি লগইন করতে পারেন।'
-                                                  : 'Local profile — enter any password to sign in.',
-                                            ),
-                                          ),
-                                        );
-                                    },
+                                    onTap: () => _sendResetEmail(isBn),
                                     child: Text(
                                       strings.forgotPasswordLabel,
                                       style: TextStyle(
@@ -560,17 +629,27 @@ class _AuthScreenState extends State<AuthScreen> {
                                   child: Stack(
                                     alignment: Alignment.center,
                                     children: [
-                                      Text(
-                                        _isSignUp
-                                            ? strings.signUpButton
-                                            : strings.loginButton,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 16.5,
-                                          fontWeight: FontWeight.w800,
-                                          letterSpacing: 0.2,
+                                      if (_isLoading)
+                                        const SizedBox(
+                                          width: 22,
+                                          height: 22,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2.5,
+                                            color: Colors.white,
+                                          ),
+                                        )
+                                      else
+                                        Text(
+                                          _isSignUp
+                                              ? strings.signUpButton
+                                              : strings.loginButton,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 16.5,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: 0.2,
+                                          ),
                                         ),
-                                      ),
                                       Align(
                                         alignment: Alignment.centerRight,
                                         child: Container(
@@ -651,8 +730,7 @@ class _AuthScreenState extends State<AuthScreen> {
                               children: [
                                 _SocialGlassButton(
                                   tooltip: 'Google',
-                                  onTap: () =>
-                                      _continueWithProvider('Google User'),
+                                  onTap: _signInWithGoogle,
                                   child: const CustomPaint(
                                     size: Size(22, 22),
                                     painter: _GoogleMarkPainter(),
@@ -661,8 +739,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                 const SizedBox(width: 16),
                                 _SocialGlassButton(
                                   tooltip: 'Guest',
-                                  onTap: () =>
-                                      _continueWithProvider('Guest User'),
+                                  onTap: _signInAsGuest,
                                   child: Icon(
                                     Icons.person_outline_rounded,
                                     size: 24,
@@ -672,8 +749,11 @@ class _AuthScreenState extends State<AuthScreen> {
                                 const SizedBox(width: 16),
                                 _SocialGlassButton(
                                   tooltip: 'Facebook',
-                                  onTap: () =>
-                                      _continueWithProvider('Facebook User'),
+                                  onTap: () => _showNotice(
+                                    isBn
+                                        ? 'ফেসবুক লগইন এখনো কনফিগার করা হয়নি — Google, Email বা Guest ব্যবহার করুন।'
+                                        : 'Facebook login needs a Meta App ID — use Google, Email, or Guest for now.',
+                                  ),
                                   child: Container(
                                     width: 24,
                                     height: 24,

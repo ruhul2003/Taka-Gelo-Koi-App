@@ -151,6 +151,15 @@ class AppSidebar extends StatelessWidget {
                   },
                 ),
                 _SidebarNavTile(
+                  icon: Icons.checklist_rounded,
+                  label: strings.checklistTitle,
+                  selected: activeTabIndex == 5,
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    onSelectTab(5);
+                  },
+                ),
+                _SidebarNavTile(
                   icon: Icons.settings_outlined,
                   label: strings.navSettings,
                   selected: activeTabIndex == 3,
