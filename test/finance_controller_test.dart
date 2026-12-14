@@ -8,6 +8,7 @@ import 'package:taka_gelo_koi/models/finance_alert.dart';
 import 'package:taka_gelo_koi/models/finance_mode.dart';
 import 'package:taka_gelo_koi/models/savings_goal.dart';
 import 'package:taka_gelo_koi/models/transaction_item.dart';
+import 'package:taka_gelo_koi/services/pdf_report_service.dart';
 import 'package:taka_gelo_koi/state/finance_controller.dart';
 
 void main() {
@@ -278,6 +279,69 @@ void main() {
         controller.checklistForMode(FinanceMode.daily).first.id,
         'chk_2',
       );
+    });
+
+    test('starts new month with carry-forward or zero reset while keeping report history',
+        () async {
+      final now = DateTime.now();
+      final closing = controller.currentBalance(FinanceMode.daily);
+      expect(closing, 3530);
+
+      // Start new month carrying balance forward
+      await controller.startNewMonth(
+        allModes: false,
+        carryForwardBalance: true,
+        updatedBudgets: {FinanceMode.daily: 30000},
+      );
+
+      expect(controller.currentBalance(FinanceMode.daily), 3530);
+      expect(controller.totalIncome(FinanceMode.daily), 0);
+      expect(controller.totalExpense(FinanceMode.daily), 0);
+      expect(controller.currentMonthExpense(FinanceMode.daily), 0);
+      expect(controller.activeMonthlyBudget(FinanceMode.daily), 30000);
+
+      // Historical transactions remain available for Month/Year PDF reports
+      final reportTx = controller.transactionsForReport(
+        year: now.year,
+        month: now.month,
+        mode: FinanceMode.daily,
+      );
+      expect(reportTx, isNotEmpty);
+
+      // Start new month without carrying forward resets balance to 0
+      await controller.startNewMonth(
+        allModes: false,
+        carryForwardBalance: false,
+      );
+      expect(controller.currentBalance(FinanceMode.daily), 0);
+    });
+
+    test('generates valid month-wise and year-wise PDF report bytes', () async {
+      final now = DateTime.now();
+      final monthlyBytes = await PdfReportService.generateReport(
+        transactions: controller.transactionsForReport(
+          year: now.year,
+          month: now.month,
+          mode: FinanceMode.daily,
+        ),
+        year: now.year,
+        month: now.month,
+        mode: FinanceMode.daily,
+        userName: 'Test User',
+        currencySymbol: '৳',
+      );
+      expect(monthlyBytes.length, greaterThan(500));
+      expect(String.fromCharCodes(monthlyBytes.take(4)), '%PDF');
+
+      final yearlyBytes = await PdfReportService.generateReport(
+        transactions: controller.transactionsForReport(year: now.year),
+        year: now.year,
+        mode: null,
+        userName: 'Test User',
+        currencySymbol: '৳',
+      );
+      expect(yearlyBytes.length, greaterThan(500));
+      expect(String.fromCharCodes(yearlyBytes.take(4)), '%PDF');
     });
   });
 }

@@ -14,7 +14,9 @@ import '../widgets/notification_bell_button.dart';
 import '../widgets/ocean_glass_backdrop.dart';
 import '../widgets/taka_logo.dart';
 import 'entry_sheet.dart';
+import 'pdf_report_sheet.dart';
 import 'settings_screen.dart';
+import 'start_new_month_sheet.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
@@ -465,10 +467,86 @@ class HomeScreen extends StatelessWidget {
 
                   // ---------------- LOWER FROSTED QUICK GRID ----------------
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 22, 16, 106),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 106),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: MinimalCard(
+                                borderRadius: 16,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 11,
+                                ),
+                                onTap: () => showStartNewMonthSheet(
+                                  context,
+                                  controller: controller,
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.event_repeat_rounded,
+                                      size: 18,
+                                      color: scheme.primary,
+                                    ),
+                                    const SizedBox(width: 7),
+                                    Flexible(
+                                      child: Text(
+                                        strings.startNewMonth,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: MinimalCard(
+                                borderRadius: 16,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 11,
+                                ),
+                                onTap: () => showPdfReportSheet(
+                                  context,
+                                  controller: controller,
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.picture_as_pdf_rounded,
+                                      size: 18,
+                                      color: scheme.primary,
+                                    ),
+                                    const SizedBox(width: 7),
+                                    Flexible(
+                                      child: Text(
+                                        strings.exportPdf,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
                         if (alerts.isNotEmpty) ...[
                           MinimalCard(
                             padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),

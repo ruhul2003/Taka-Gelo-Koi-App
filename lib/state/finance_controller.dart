@@ -143,9 +143,15 @@ class FinanceController extends ChangeNotifier {
   }) {
     final targetMode = mode ?? activeMode;
     final targetPeriod = period ?? _periodFilter;
+    final cycleStart = _settings.cycleStartFor(targetMode);
 
     return _transactions.where((item) {
       if (item.mode != targetMode) return false;
+      if (targetPeriod != TimePeriodFilter.all &&
+          cycleStart != null &&
+          item.date.isBefore(cycleStart)) {
+        return false;
+      }
       if (!_matchesPeriod(item.date, targetPeriod)) return false;
 
       if (targetMode == FinanceMode.business) {
@@ -205,17 +211,31 @@ class FinanceController extends ChangeNotifier {
     return totalIncome(mode, period) - totalExpense(mode, period);
   }
 
-  /// All-time cumulative current balance for the given (or active) mode.
+  /// Active-cycle cumulative current balance for the given (or active) mode.
   double currentBalance([FinanceMode? mode]) {
-    return balance(mode ?? activeMode, TimePeriodFilter.all);
+    final target = mode ?? activeMode;
+    final cycleStart = _settings.cycleStartFor(target);
+    final opening = _settings.openingBalanceFor(target);
+    final txBalance = _transactions
+        .where(
+          (item) =>
+              item.mode == target &&
+              (cycleStart == null || !item.date.isBefore(cycleStart)),
+        )
+        .fold(
+          0.0,
+          (sum, item) => item.type == TransactionType.income
+              ? sum + item.amount
+              : sum - item.amount,
+        );
+    return opening + txBalance;
   }
 
-  /// All-time cumulative balance across Daily, Business, and Study modes.
+  /// Active-cycle cumulative balance across Daily, Business, and Study modes.
   double overallCurrentBalance() {
-    return _transactions.fold(
+    return FinanceMode.values.fold(
       0.0,
-      (sum, item) =>
-          item.type == TransactionType.income ? sum + item.amount : sum - item.amount,
+      (sum, mode) => sum + currentBalance(mode),
     );
   }
 
@@ -257,13 +277,15 @@ class FinanceController extends ChangeNotifier {
   double currentMonthExpense([FinanceMode? mode]) {
     final targetMode = mode ?? activeMode;
     final now = DateTime.now();
+    final cycleStart = _settings.cycleStartFor(targetMode);
     return _transactions
         .where(
           (e) =>
               e.mode == targetMode &&
               e.type == TransactionType.expense &&
               e.date.year == now.year &&
-              e.date.month == now.month,
+              e.date.month == now.month &&
+              (cycleStart == null || !e.date.isBefore(cycleStart)),
         )
         .fold(0.0, (sum, e) => sum + e.amount);
   }
@@ -837,16 +859,78 @@ class FinanceController extends ChangeNotifier {
     }
   }
 
+  Future<void> startNewMonth({
+    required bool allModes,
+    required bool carryForwardBalance,
+    Map<FinanceMode, double>? updatedBudgets,
+  }) async {
+    final now = DateTime.now();
+    final targets = allModes ? FinanceMode.values : [activeMode];
+    final nextCycleStarts =
+        Map<FinanceMode, DateTime>.from(_settings.monthCycleStarts);
+    final nextOpenings =
+        Map<FinanceMode, double>.from(_settings.openingBalances);
+    final nextBudgets =
+        Map<FinanceMode, double>.from(_settings.monthlyBudgets);
+
+    for (final mode in targets) {
+      final closing = currentBalance(mode);
+      nextCycleStarts[mode] = now;
+      nextOpenings[mode] = carryForwardBalance ? closing : 0.0;
+      if (updatedBudgets != null && updatedBudgets.containsKey(mode)) {
+        nextBudgets[mode] = updatedBudgets[mode]!.clamp(0, 100000000);
+      }
+    }
+
+    _settings = _settings.copyWith(
+      monthCycleStarts: nextCycleStarts,
+      openingBalances: nextOpenings,
+      monthlyBudgets: nextBudgets,
+    );
+    notifyListeners();
+    await _storage.saveSettings(_settings);
+  }
+
+  /// Returns all historical transactions matching the given [year] (and optional
+  /// [month] / [mode]) for PDF reporting, ignoring active cycle rollovers.
+  List<TransactionItem> transactionsForReport({
+    required int year,
+    int? month,
+    FinanceMode? mode,
+  }) {
+    return _transactions.where((item) {
+      if (mode != null && item.mode != mode) return false;
+      if (item.date.year != year) return false;
+      if (month != null && item.date.month != month) return false;
+      return true;
+    }).toList()
+      ..sort((a, b) => b.date.compareTo(a.date));
+  }
+
+  List<int> availableReportYears() {
+    final years = <int>{DateTime.now().year};
+    for (final tx in _transactions) {
+      years.add(tx.date.year);
+    }
+    final list = years.toList()..sort((a, b) => b.compareTo(a));
+    return list;
+  }
+
   Future<void> loadDemoData() async {
     _transactions = SampleData.buildInitial(isBengali: _settings.isBengali);
     _dues = SampleData.buildInitialDues(isBengali: _settings.isBengali);
     _goals = SampleData.buildInitialGoals(isBengali: _settings.isBengali);
     _checklist =
         SampleData.buildInitialChecklist(isBengali: _settings.isBengali);
+    _settings = _settings.copyWith(
+      monthCycleStarts: const {},
+      openingBalances: const {},
+    );
     await _storage.markSeeded();
     await _storage.markDuesGoalsSeeded();
     await _storage.markChecklistSeeded();
     notifyListeners();
+    await _storage.saveSettings(_settings);
     await _storage.saveTransactions(_transactions);
     await _storage.saveDues(_dues);
     await _storage.saveGoals(_goals);
@@ -858,10 +942,15 @@ class FinanceController extends ChangeNotifier {
     _dues = [];
     _goals = [];
     _checklist = [];
+    _settings = _settings.copyWith(
+      monthCycleStarts: const {},
+      openingBalances: const {},
+    );
     await _storage.markSeeded();
     await _storage.markDuesGoalsSeeded();
     await _storage.markChecklistSeeded();
     notifyListeners();
+    await _storage.saveSettings(_settings);
     await _storage.saveTransactions(_transactions);
     await _storage.saveDues(_dues);
     await _storage.saveGoals(_goals);

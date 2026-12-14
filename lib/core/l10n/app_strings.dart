@@ -270,4 +270,32 @@ class AppStrings {
   String get noChecklistSubtitle => isBn
       ? 'বাজার, বিল বা দরকারি কাজের তালিকা এখানে যোগ করুন।'
       : 'Track shopping lists, bills to pay, or quick money to-dos.';
+
+  // PDF Reports & Start New Month
+  String get exportPdf => isBn ? 'PDF রিপোর্ট এক্সপোর্ট' : 'Export PDF Report';
+  String get pdfReportTitle => isBn ? 'PDF আর্থিক রিপোর্ট' : 'PDF Finance Report';
+  String get monthlyReport => isBn ? 'মাসিক' : 'Monthly';
+  String get yearlyReport => isBn ? 'বার্ষিক' : 'Yearly';
+  String get selectMonth => isBn ? 'মাস নির্বাচন' : 'Select Month';
+  String get selectYear => isBn ? 'বছর নির্বাচন' : 'Select Year';
+  String get reportScope => isBn ? 'হিসাবের পরিসর' : 'Report Scope';
+  String get allModesLabel => isBn ? 'সব মোড' : 'All Modes';
+  String get shareOrSavePdf => isBn ? 'শেয়ার / সেভ PDF' : 'Share / Save PDF';
+  String get previewOrPrintPdf => isBn ? 'প্রিভিউ / প্রিন্ট' : 'Preview / Print';
+  String get noEntriesInPeriod => isBn
+      ? 'এই সময়ে কোনো লেনদেন পাওয়া যায়নি'
+      : 'No transactions found for this period';
+
+  String get startNewMonth => isBn ? 'নতুন মাস শুরু' : 'Start New Month';
+  String get startNewMonthSubtitle => isBn
+      ? 'বর্তমান ব্যালেন্স সাথে রেখে বা শূন্য থেকে নতুন মাসের হিসাব শুরু করুন'
+      : 'Begin a fresh monthly cycle with or without carrying balance forward';
+  String get carryForwardBalance =>
+      isBn ? 'আগের ব্যালেন্স জের হিসেবে রাখুন' : 'Carry forward closing balance';
+  String get closingBalanceLabel =>
+      isBn ? 'সমাপনী ব্যালেন্স' : 'Closing Balance';
+  String get newMonthStartedMsg =>
+      isBn ? 'নতুন মাসের হিসাব শুরু হয়েছে' : 'New month started successfully';
+  String get exportClosingPdfFirst =>
+      isBn ? 'আগে চলতি মাসের PDF রিপোর্ট নিন' : 'Export Closing PDF First';
 }

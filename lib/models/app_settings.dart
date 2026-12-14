@@ -37,6 +37,8 @@ class AppSettings {
       FinanceMode.business: 60000,
       FinanceMode.study: 12000,
     },
+    this.monthCycleStarts = const {},
+    this.openingBalances = const {},
   });
 
   final AppLanguage language;
@@ -48,10 +50,16 @@ class AppSettings {
   final bool isSignedIn;
   final double lowBalanceThreshold;
   final Map<FinanceMode, double> monthlyBudgets;
+  final Map<FinanceMode, DateTime> monthCycleStarts;
+  final Map<FinanceMode, double> openingBalances;
 
   bool get isBengali => language == AppLanguage.bn;
 
   double budgetFor(FinanceMode mode) => monthlyBudgets[mode] ?? 15000;
+
+  DateTime? cycleStartFor(FinanceMode mode) => monthCycleStarts[mode];
+
+  double openingBalanceFor(FinanceMode mode) => openingBalances[mode] ?? 0.0;
 
   AppSettings copyWith({
     AppLanguage? language,
@@ -63,6 +71,8 @@ class AppSettings {
     bool? isSignedIn,
     double? lowBalanceThreshold,
     Map<FinanceMode, double>? monthlyBudgets,
+    Map<FinanceMode, DateTime>? monthCycleStarts,
+    Map<FinanceMode, double>? openingBalances,
   }) {
     return AppSettings(
       language: language ?? this.language,
@@ -74,6 +84,8 @@ class AppSettings {
       isSignedIn: isSignedIn ?? this.isSignedIn,
       lowBalanceThreshold: lowBalanceThreshold ?? this.lowBalanceThreshold,
       monthlyBudgets: monthlyBudgets ?? this.monthlyBudgets,
+      monthCycleStarts: monthCycleStarts ?? this.monthCycleStarts,
+      openingBalances: openingBalances ?? this.openingBalances,
     );
   }
 
@@ -89,6 +101,13 @@ class AppSettings {
       'lowBalanceThreshold': lowBalanceThreshold,
       'monthlyBudgets': {
         for (final entry in monthlyBudgets.entries) entry.key.key: entry.value,
+      },
+      'monthCycleStarts': {
+        for (final entry in monthCycleStarts.entries)
+          entry.key.key: entry.value.toIso8601String(),
+      },
+      'openingBalances': {
+        for (final entry in openingBalances.entries) entry.key.key: entry.value,
       },
     };
   }
@@ -109,6 +128,29 @@ class AppSettings {
       }
     }
 
+    final rawCycleStarts = json['monthCycleStarts'] as Map<String, dynamic>?;
+    final cycleStarts = <FinanceMode, DateTime>{};
+    if (rawCycleStarts != null) {
+      for (final mode in FinanceMode.values) {
+        final raw = rawCycleStarts[mode.key] as String?;
+        final parsed = raw == null ? null : DateTime.tryParse(raw);
+        if (parsed != null) {
+          cycleStarts[mode] = parsed;
+        }
+      }
+    }
+
+    final rawOpening = json['openingBalances'] as Map<String, dynamic>?;
+    final openings = <FinanceMode, double>{};
+    if (rawOpening != null) {
+      for (final mode in FinanceMode.values) {
+        final value = rawOpening[mode.key];
+        if (value is num) {
+          openings[mode] = value.toDouble();
+        }
+      }
+    }
+
     return AppSettings(
       language: AppLanguage.fromKey(json['language'] as String?),
       themeChoice: AppThemeChoice.fromKey(json['themeChoice'] as String?),
@@ -120,6 +162,8 @@ class AppSettings {
       lowBalanceThreshold:
           (json['lowBalanceThreshold'] as num?)?.toDouble() ?? 1000,
       monthlyBudgets: budgets,
+      monthCycleStarts: cycleStarts,
+      openingBalances: openings,
     );
   }
 }

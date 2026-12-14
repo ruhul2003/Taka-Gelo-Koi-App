@@ -12,6 +12,8 @@ import '../widgets/mode_switcher.dart';
 import '../widgets/notification_bell_button.dart';
 import '../widgets/ocean_glass_backdrop.dart';
 import '../widgets/taka_logo.dart';
+import 'pdf_report_sheet.dart';
+import 'start_new_month_sheet.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({
@@ -335,6 +337,39 @@ class SettingsScreen extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             child: Column(
               children: [
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.picture_as_pdf_rounded),
+                  title: Text(
+                    strings.exportPdf,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    '${strings.monthlyReport} / ${strings.yearlyReport}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: scheme.onSurface.withAlpha(145),
+                    ),
+                  ),
+                  onTap: () => showPdfReportSheet(
+                    context,
+                    controller: controller,
+                  ),
+                ),
+                const Divider(),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.event_repeat_rounded),
+                  title: Text(
+                    strings.startNewMonth,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  onTap: () => showStartNewMonthSheet(
+                    context,
+                    controller: controller,
+                  ),
+                ),
+                const Divider(),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.data_object_rounded),
@@ -701,6 +736,17 @@ Future<void> showBackupOptionsSheet(
               ),
             ),
             const SizedBox(height: 8),
+            ListTile(
+              leading: const Icon(Icons.picture_as_pdf_rounded),
+              title: Text(strings.exportPdf),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                showPdfReportSheet(
+                  context,
+                  controller: controller,
+                );
+              },
+            ),
             ListTile(
               leading: const Icon(Icons.data_object_rounded),
               title: Text(strings.exportJson),
