@@ -14,6 +14,7 @@ class MidnightTopHeader extends StatelessWidget {
     this.alertCount = 0,
     this.onOpenAlerts,
     this.onToggleTheme,
+    this.onBack,
     this.onOpenDrawer,
   });
 
@@ -23,6 +24,7 @@ class MidnightTopHeader extends StatelessWidget {
   final int alertCount;
   final VoidCallback? onOpenAlerts;
   final VoidCallback? onToggleTheme;
+  final VoidCallback? onBack;
   final VoidCallback? onOpenDrawer;
 
   @override
@@ -34,6 +36,22 @@ class MidnightTopHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(18, 12, 10, 10),
       child: Row(
         children: [
+          if (onBack != null) ...[
+            GlassIconButtonBox(
+              child: IconButton(
+                onPressed: onBack,
+                padding: const EdgeInsets.all(6),
+                constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
+                tooltip: isBengali ? 'ফিরে যান' : 'Back',
+                icon: Icon(
+                  Icons.arrow_back_ios_new_rounded,
+                  size: 18,
+                  color: fgColor,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
           const TakaWalletLogo(size: 38),
           const SizedBox(width: 10),
           Expanded(

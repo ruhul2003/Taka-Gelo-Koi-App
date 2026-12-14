@@ -22,10 +22,12 @@ class SettingsScreen extends StatelessWidget {
     super.key,
     required this.controller,
     required this.onOpenDrawer,
+    this.onBack,
   });
 
   final FinanceController controller;
   final VoidCallback onOpenDrawer;
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -43,6 +45,25 @@ class SettingsScreen extends StatelessWidget {
           children: [
             Row(
               children: [
+                if (onBack != null) ...[
+                  GlassIconButtonBox(
+                    child: IconButton(
+                      onPressed: onBack,
+                      padding: const EdgeInsets.all(6),
+                      constraints: const BoxConstraints(
+                        minWidth: 38,
+                        minHeight: 38,
+                      ),
+                      tooltip: isBn ? 'ফিরে যান' : 'Back',
+                      icon: Icon(
+                        Icons.arrow_back_ios_new_rounded,
+                        color: scheme.onSurface,
+                        size: 18,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
                 const TakaWalletLogo(size: 40),
                 const SizedBox(width: 10),
                 Expanded(

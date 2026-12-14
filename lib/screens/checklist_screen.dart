@@ -22,10 +22,12 @@ class ChecklistScreen extends StatefulWidget {
     super.key,
     required this.controller,
     required this.onOpenDrawer,
+    this.onBack,
   });
 
   final FinanceController controller;
   final VoidCallback onOpenDrawer;
+  final VoidCallback? onBack;
 
   @override
   State<ChecklistScreen> createState() => _ChecklistScreenState();
@@ -79,6 +81,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
                       context,
                       controller: controller,
                     ),
+                    onBack: widget.onBack,
                     onOpenDrawer: widget.onOpenDrawer,
                   ),
                   FrostedGlassPanel(

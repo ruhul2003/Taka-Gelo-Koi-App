@@ -93,31 +93,44 @@ class _AppShellState extends State<AppShell>
       LedgerScreen(
         controller: widget.controller,
         onOpenDrawer: _openDrawer,
+        onBack: () => _selectTab(0),
       ),
       AnalyticsScreen(
         controller: widget.controller,
         onOpenDrawer: _openDrawer,
+        onBack: () => _selectTab(0),
       ),
       SettingsScreen(
         controller: widget.controller,
         onOpenDrawer: _openDrawer,
+        onBack: () => _selectTab(0),
       ),
       DuesScreen(
         controller: widget.controller,
         onOpenDrawer: _openDrawer,
+        onBack: () => _selectTab(0),
       ),
       ChecklistScreen(
         controller: widget.controller,
         onOpenDrawer: _openDrawer,
+        onBack: () => _selectTab(0),
       ),
       SavingsGoalsScreen(
         controller: widget.controller,
         onOpenDrawer: _openDrawer,
         onOpenDues: () => _selectTab(4),
+        onBack: () => _selectTab(0),
       ),
     ];
 
-    return Scaffold(
+    return PopScope(
+      canPop: _tabIndex == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _tabIndex != 0) {
+          _selectTab(0);
+        }
+      },
+      child: Scaffold(
       key: _scaffoldKey,
       extendBody: true,
       drawer: AppSidebar(
@@ -311,6 +324,7 @@ class _AppShellState extends State<AppShell>
           ),
         ),
       ),
+    ),
     );
   }
 

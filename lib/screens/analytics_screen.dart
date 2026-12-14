@@ -21,10 +21,12 @@ class AnalyticsScreen extends StatelessWidget {
     super.key,
     required this.controller,
     required this.onOpenDrawer,
+    this.onBack,
   });
 
   final FinanceController controller;
   final VoidCallback onOpenDrawer;
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -69,6 +71,7 @@ class AnalyticsScreen extends StatelessWidget {
                     context,
                     controller: controller,
                   ),
+                  onBack: onBack,
                   onOpenDrawer: onOpenDrawer,
                 ),
                 Padding(

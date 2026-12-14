@@ -20,10 +20,12 @@ class DuesScreen extends StatefulWidget {
     super.key,
     required this.controller,
     required this.onOpenDrawer,
+    this.onBack,
   });
 
   final FinanceController controller;
   final VoidCallback onOpenDrawer;
+  final VoidCallback? onBack;
 
   @override
   State<DuesScreen> createState() => _DuesScreenState();
@@ -77,6 +79,7 @@ class _DuesScreenState extends State<DuesScreen> {
                       context,
                       controller: controller,
                     ),
+                    onBack: widget.onBack,
                     onOpenDrawer: widget.onOpenDrawer,
                   ),
                   FrostedGlassPanel(

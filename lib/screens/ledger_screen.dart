@@ -20,10 +20,12 @@ class LedgerScreen extends StatefulWidget {
     super.key,
     required this.controller,
     required this.onOpenDrawer,
+    this.onBack,
   });
 
   final FinanceController controller;
   final VoidCallback onOpenDrawer;
+  final VoidCallback? onBack;
 
   @override
   State<LedgerScreen> createState() => _LedgerScreenState();
@@ -96,6 +98,25 @@ class _LedgerScreenState extends State<LedgerScreen> {
               padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
               child: Row(
                 children: [
+                  if (widget.onBack != null) ...[
+                    GlassIconButtonBox(
+                      child: IconButton(
+                        onPressed: widget.onBack,
+                        padding: const EdgeInsets.all(6),
+                        constraints: const BoxConstraints(
+                          minWidth: 38,
+                          minHeight: 38,
+                        ),
+                        tooltip: isBn ? 'ফিরে যান' : 'Back',
+                        icon: Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          color: scheme.onSurface,
+                          size: 18,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                   const TakaWalletLogo(size: 38),
                   const SizedBox(width: 10),
                   Expanded(

@@ -19,11 +19,13 @@ class SavingsGoalsScreen extends StatelessWidget {
     required this.controller,
     required this.onOpenDrawer,
     this.onOpenDues,
+    this.onBack,
   });
 
   final FinanceController controller;
   final VoidCallback onOpenDrawer;
   final VoidCallback? onOpenDues;
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -63,6 +65,7 @@ class SavingsGoalsScreen extends StatelessWidget {
                       controller: controller,
                       onOpenDues: onOpenDues,
                     ),
+                    onBack: onBack,
                     onOpenDrawer: onOpenDrawer,
                   ),
                   FrostedGlassPanel(
