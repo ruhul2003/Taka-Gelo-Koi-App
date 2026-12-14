@@ -142,12 +142,21 @@ class AppSidebar extends StatelessWidget {
                   },
                 ),
                 _SidebarNavTile(
-                  icon: Icons.flag_outlined,
-                  label: strings.navDuesGoals,
+                  icon: Icons.handshake_outlined,
+                  label: strings.duesTitle,
                   selected: activeTabIndex == 4,
                   onTap: () {
                     Navigator.of(context).pop();
                     onSelectTab(4);
+                  },
+                ),
+                _SidebarNavTile(
+                  icon: Icons.savings_outlined,
+                  label: strings.goalsTitle,
+                  selected: activeTabIndex == 6,
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    onSelectTab(6);
                   },
                 ),
                 _SidebarNavTile(

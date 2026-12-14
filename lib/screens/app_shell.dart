@@ -8,10 +8,11 @@ import '../widgets/app_sidebar.dart';
 import '../widgets/ocean_glass_backdrop.dart';
 import 'analytics_screen.dart';
 import 'checklist_screen.dart';
-import 'dues_goals_screen.dart';
+import 'dues_screen.dart';
 import 'entry_sheet.dart';
 import 'home_screen.dart';
 import 'ledger_screen.dart';
+import 'savings_goals_screen.dart';
 import 'settings_screen.dart';
 
 class AppShell extends StatefulWidget {
@@ -34,7 +35,6 @@ class _AppShellState extends State<AppShell>
   int _tabIndex = 0;
   int _previousTabIndex = 0;
   double _slideDirection = 1.0;
-  int _duesGoalsSection = 0;
 
   Animation<double> _ensureTabAnimation() {
     var ctrl = _tabController;
@@ -86,7 +86,8 @@ class _AppShellState extends State<AppShell>
         onOpenLedger: () => _selectTab(1),
         onOpenAnalytics: () => _selectTab(2),
         onOpenChecklist: () => _selectTab(5),
-        onOpenDuesGoals: (section) => _openDuesGoals(section),
+        onOpenDues: () => _selectTab(4),
+        onOpenGoals: () => _selectTab(6),
         onOpenDrawer: _openDrawer,
       ),
       LedgerScreen(
@@ -101,14 +102,18 @@ class _AppShellState extends State<AppShell>
         controller: widget.controller,
         onOpenDrawer: _openDrawer,
       ),
-      DuesGoalsScreen(
+      DuesScreen(
         controller: widget.controller,
         onOpenDrawer: _openDrawer,
-        initialSection: _duesGoalsSection,
       ),
       ChecklistScreen(
         controller: widget.controller,
         onOpenDrawer: _openDrawer,
+      ),
+      SavingsGoalsScreen(
+        controller: widget.controller,
+        onOpenDrawer: _openDrawer,
+        onOpenDues: () => _selectTab(4),
       ),
     ];
 
@@ -310,28 +315,12 @@ class _AppShellState extends State<AppShell>
   }
 
   void _selectTab(int index) {
-    _switchToTab(index);
-  }
-
-  void _openDuesGoals(int section) {
-    _switchToTab(4, duesGoalsSection: section);
-  }
-
-  void _switchToTab(int index, {int? duesGoalsSection}) {
     HapticFeedback.selectionClick();
-    if (_tabIndex == index) {
-      if (duesGoalsSection != null && _duesGoalsSection != duesGoalsSection) {
-        setState(() => _duesGoalsSection = duesGoalsSection);
-      }
-      return;
-    }
+    if (_tabIndex == index) return;
     setState(() {
       _previousTabIndex = _tabIndex;
       _slideDirection = index > _tabIndex ? 1.0 : -1.0;
       _tabIndex = index;
-      if (duesGoalsSection != null) {
-        _duesGoalsSection = duesGoalsSection;
-      }
     });
     _ensureTabAnimation();
     _tabController?.forward(from: 0.0);

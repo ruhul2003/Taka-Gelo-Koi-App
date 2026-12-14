@@ -25,7 +25,8 @@ class HomeScreen extends StatelessWidget {
     required this.onOpenLedger,
     required this.onOpenAnalytics,
     required this.onOpenChecklist,
-    required this.onOpenDuesGoals,
+    required this.onOpenDues,
+    required this.onOpenGoals,
     required this.onOpenDrawer,
   });
 
@@ -33,7 +34,8 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback onOpenLedger;
   final VoidCallback onOpenAnalytics;
   final VoidCallback onOpenChecklist;
-  final ValueChanged<int> onOpenDuesGoals;
+  final VoidCallback onOpenDues;
+  final VoidCallback onOpenGoals;
   final VoidCallback onOpenDrawer;
 
   @override
@@ -134,7 +136,7 @@ class HomeScreen extends StatelessWidget {
                               onPressed: () => showAlertsSheet(
                                 context,
                                 controller: controller,
-                                onOpenDues: () => onOpenDuesGoals(0),
+                                onOpenDues: onOpenDues,
                               ),
                             ),
                           ),
@@ -508,7 +510,7 @@ class HomeScreen extends StatelessWidget {
                                     child: InkWell(
                                       borderRadius: BorderRadius.circular(10),
                                       onTap: alert.dueItem != null
-                                          ? () => onOpenDuesGoals(0)
+                                          ? onOpenDues
                                           : null,
                                       child: Row(
                                         children: [
@@ -615,12 +617,12 @@ class HomeScreen extends StatelessWidget {
                             _QuickSectionCard(
                               icon: Icons.savings_outlined,
                               title: strings.goalsTitle,
-                              onTap: () => onOpenDuesGoals(1),
+                              onTap: onOpenGoals,
                             ),
                             _QuickSectionCard(
                               icon: Icons.handshake_outlined,
                               title: strings.duesTitle,
-                              onTap: () => onOpenDuesGoals(0),
+                              onTap: onOpenDues,
                             ),
                             _QuickSectionCard(
                               icon: Icons.notifications_none_rounded,
@@ -630,7 +632,7 @@ class HomeScreen extends StatelessWidget {
                               onTap: () => showAlertsSheet(
                                 context,
                                 controller: controller,
-                                onOpenDues: () => onOpenDuesGoals(0),
+                                onOpenDues: onOpenDues,
                               ),
                             ),
                             _QuickSectionCard(
