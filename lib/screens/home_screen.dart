@@ -58,16 +58,10 @@ class HomeScreen extends StatelessWidget {
         : controller.savingsRatePercent();
 
     return OceanGlassBackdrop(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          return SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: SafeArea(
-                bottom: false,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
+      child: CenteredPageScroll(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
                     // Header: Logo + Greeting on Left + Frosted Bell & Menu on Right
                     Padding(
                       padding: const EdgeInsets.fromLTRB(18, 10, 14, 14),
@@ -469,7 +463,7 @@ class HomeScreen extends StatelessWidget {
 
                   // ---------------- LOWER FROSTED QUICK GRID ----------------
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 22, 16, 106),
+                    padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -740,13 +734,9 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
                 ],
-                ),
               ),
             ),
           );
-        },
-      ),
-    );
   }
 
   IconData _modeIcon(FinanceMode mode) {

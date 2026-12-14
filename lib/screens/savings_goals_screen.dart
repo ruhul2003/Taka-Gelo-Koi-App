@@ -44,14 +44,10 @@ class SavingsGoalsScreen extends StatelessWidget {
         : 0.0;
 
     return OceanGlassBackdrop(
-      child: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: SafeArea(
-              bottom: false,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+      child: CenteredPageScroll(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
                   MidnightTopHeader(
                     userName: settings.userName,
                     isBengali: isBn,
@@ -166,15 +162,11 @@ class SavingsGoalsScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 14),
-                ],
-              ),
-            ),
-          ),
-
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
-            sliver: SliverList(
-              delegate: SliverChildListDelegate([
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
                 Row(
                   children: [
                     Text(
@@ -370,11 +362,12 @@ class SavingsGoalsScreen extends StatelessWidget {
                       ),
                     );
                   }),
-              ]),
+              ],
             ),
           ),
         ],
       ),
+    ),
     );
   }
 

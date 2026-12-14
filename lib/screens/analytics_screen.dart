@@ -51,14 +51,10 @@ class AnalyticsScreen extends StatelessWidget {
     final buckets = controller.last7DaysCashflow();
 
     return OceanGlassBackdrop(
-      child: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          SafeArea(
-            bottom: false,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+      child: CenteredPageScroll(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
                 MidnightTopHeader(
                   userName: settings.userName,
                   isBengali: isBn,
@@ -236,12 +232,9 @@ class AnalyticsScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 115),
               ],
             ),
           ),
-        ],
-      ),
-    );
+        );
   }
 }

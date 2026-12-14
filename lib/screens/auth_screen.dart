@@ -261,10 +261,10 @@ class _AuthScreenState extends State<AuthScreen> {
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   return SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+                    padding: const EdgeInsets.all(24),
                     child: ConstrainedBox(
                       constraints: BoxConstraints(
-                        minHeight: (constraints.maxHeight - 36).clamp(0.0, double.infinity),
+                        minHeight: (constraints.maxHeight - 48).clamp(0.0, double.infinity),
                       ),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,

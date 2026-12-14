@@ -92,9 +92,9 @@ class _LedgerScreenState extends State<LedgerScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Top Logo + Greeting + Search + Bell + Menu Row
+            // Top Back + Title + Search + Theme + Bell + Menu Row
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
+              padding: const EdgeInsets.fromLTRB(16, 20, 14, 12),
               child: Row(
                 children: [
                   if (widget.onBack != null) ...[
@@ -504,7 +504,12 @@ class _LedgerScreenState extends State<LedgerScreen> {
                       ),
                     )
                   : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
+                      padding: EdgeInsets.fromLTRB(
+                        16,
+                        4,
+                        16,
+                        20 + 86 + MediaQuery.paddingOf(context).bottom,
+                      ),
                       itemCount: filtered.length,
                       separatorBuilder: (_, __) => Divider(
                         height: 12,

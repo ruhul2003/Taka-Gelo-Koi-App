@@ -291,3 +291,53 @@ class FrostedGlassPanel extends StatelessWidget {
     );
   }
 }
+
+/// Wraps page content in a vertically centered scrollable container with
+/// equal visual top and bottom spacing above the floating navigation dock.
+class CenteredPageScroll extends StatelessWidget {
+  const CenteredPageScroll({
+    super.key,
+    required this.child,
+    this.horizontalPadding = 0,
+    this.verticalMargin = 20,
+    this.dockReserve = 86,
+  });
+
+  final Widget child;
+  final double horizontalPadding;
+  final double verticalMargin;
+  final double dockReserve;
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final bottomPad = verticalMargin + dockReserve + bottomInset;
+
+    return SafeArea(
+      bottom: false,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final innerMinHeight =
+              (constraints.maxHeight - verticalMargin - bottomPad)
+                  .clamp(0.0, double.infinity);
+          return SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              horizontalPadding,
+              verticalMargin,
+              horizontalPadding,
+              bottomPad,
+            ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: innerMinHeight),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [child],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
