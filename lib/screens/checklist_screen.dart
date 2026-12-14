@@ -73,6 +73,7 @@ class _ChecklistScreenState extends State<ChecklistScreen> {
                     userName: settings.userName,
                     isBengali: isBn,
                     onDarkBackground: isDark,
+                    title: strings.checklistTitle,
                     alertCount: controller.triggeredAlerts(mode).length,
                     onToggleTheme: () => controller.setThemeChoice(
                       isDark ? AppThemeChoice.light : AppThemeChoice.dark,

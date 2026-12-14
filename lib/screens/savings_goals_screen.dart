@@ -56,6 +56,7 @@ class SavingsGoalsScreen extends StatelessWidget {
                     userName: settings.userName,
                     isBengali: isBn,
                     onDarkBackground: isDark,
+                    title: strings.goalsTitle,
                     alertCount: controller.triggeredAlerts(mode).length,
                     onToggleTheme: () => controller.setThemeChoice(
                       isDark ? AppThemeChoice.light : AppThemeChoice.dark,

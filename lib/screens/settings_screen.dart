@@ -13,7 +13,6 @@ import '../widgets/minimal_card.dart';
 import '../widgets/mode_switcher.dart';
 import '../widgets/notification_bell_button.dart';
 import '../widgets/ocean_glass_backdrop.dart';
-import '../widgets/taka_logo.dart';
 import 'pdf_report_sheet.dart';
 import 'start_new_month_sheet.dart';
 
@@ -62,10 +61,8 @@ class SettingsScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 10),
                 ],
-                const TakaWalletLogo(size: 40),
-                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     strings.navSettings,

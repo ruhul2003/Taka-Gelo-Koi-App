@@ -10,7 +10,6 @@ import '../models/transaction_item.dart';
 import '../state/finance_controller.dart';
 import '../widgets/notification_bell_button.dart';
 import '../widgets/ocean_glass_backdrop.dart';
-import '../widgets/taka_logo.dart';
 import 'entry_sheet.dart';
 
 enum _LedgerTab { all, income, expense, categories }
@@ -115,28 +114,25 @@ class _LedgerScreenState extends State<LedgerScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 10),
                   ],
-                  const TakaWalletLogo(size: 38),
-                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          isBn
-                              ? 'স্বাগতম, ${settings.userName}'
-                              : 'Hello, ${settings.userName}',
+                          isBn ? 'পূর্ণ লেজার' : 'Full Ledger',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: scheme.onSurface,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.3,
                           ),
                         ),
                         Text(
-                          '${isBn ? 'পূর্ণ লেজার' : 'Full Ledger'} · ${strings.modeLabel(mode)}',
+                          strings.modeLabel(mode),
                           style: TextStyle(
                             color: scheme.primary,
                             fontSize: 12,

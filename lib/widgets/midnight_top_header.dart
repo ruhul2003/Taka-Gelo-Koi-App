@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 
 import 'notification_bell_button.dart';
 import 'ocean_glass_backdrop.dart';
-import 'taka_logo.dart';
 
-/// Top header with compact logo + greeting on the left, and alerts/menu on the right.
+/// Top header for sub-pages with optional back button, page title, theme toggle, alerts, and menu.
 class MidnightTopHeader extends StatelessWidget {
   const MidnightTopHeader({
     super.key,
     required this.userName,
     required this.isBengali,
     required this.onDarkBackground,
+    this.title,
     this.alertCount = 0,
     this.onOpenAlerts,
     this.onToggleTheme,
@@ -21,6 +21,7 @@ class MidnightTopHeader extends StatelessWidget {
   final String userName;
   final bool isBengali;
   final bool onDarkBackground;
+  final String? title;
   final int alertCount;
   final VoidCallback? onOpenAlerts;
   final VoidCallback? onToggleTheme;
@@ -52,18 +53,16 @@ class MidnightTopHeader extends StatelessWidget {
             ),
             const SizedBox(width: 8),
           ],
-          const TakaWalletLogo(size: 38),
-          const SizedBox(width: 10),
           Expanded(
             child: Text(
-              isBengali ? 'হ্যালো, $userName' : 'Hi, $userName',
+              title ?? '',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: fgColor,
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.2,
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.3,
               ),
             ),
           ),

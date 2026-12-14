@@ -63,6 +63,7 @@ class AnalyticsScreen extends StatelessWidget {
                   userName: settings.userName,
                   isBengali: isBn,
                   onDarkBackground: isDark,
+                  title: strings.navAnalytics,
                   alertCount: controller.triggeredAlerts(mode).length,
                   onToggleTheme: () => controller.setThemeChoice(
                     isDark ? AppThemeChoice.light : AppThemeChoice.dark,
@@ -79,27 +80,7 @@ class AnalyticsScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.access_time_rounded,
-                            size: 17,
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurface
-                                .withAlpha(145),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            strings.navAnalytics,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 6),
 
                       // 3x2 Neumorphic Insight Grid
                       GridView(

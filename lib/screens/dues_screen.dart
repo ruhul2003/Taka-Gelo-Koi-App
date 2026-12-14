@@ -71,6 +71,7 @@ class _DuesScreenState extends State<DuesScreen> {
                     userName: settings.userName,
                     isBengali: isBn,
                     onDarkBackground: isDark,
+                    title: strings.duesTitle,
                     alertCount: controller.triggeredAlerts(mode).length,
                     onToggleTheme: () => controller.setThemeChoice(
                       isDark ? AppThemeChoice.light : AppThemeChoice.dark,
