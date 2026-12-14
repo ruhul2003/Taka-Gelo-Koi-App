@@ -369,7 +369,17 @@ class SettingsScreen extends StatelessWidget {
                     controller: controller,
                   ),
                 ),
-                const Divider(),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Reset All Data & Delete Account in one container
+          MinimalCard(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            borderColor: AppColors.expense.withAlpha(75),
+            child: Column(
+              children: [
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(
@@ -388,16 +398,6 @@ class SettingsScreen extends StatelessWidget {
                 const Divider(),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.logout_rounded),
-                  title: Text(
-                    strings.signOutLabel,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  onTap: controller.signOut,
-                ),
-                const Divider(),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
                   leading: const Icon(
                     Icons.person_remove_outlined,
                     color: AppColors.expense,
@@ -412,6 +412,25 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => _confirmDeleteAccount(context, strings),
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Sign Out at bottom
+          MinimalCard(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.logout_rounded),
+              title: Text(
+                strings.signOutLabel,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              trailing: Icon(
+                Icons.chevron_right_rounded,
+                color: scheme.onSurface.withAlpha(140),
+              ),
+              onTap: controller.signOut,
             ),
           ),
           ],
