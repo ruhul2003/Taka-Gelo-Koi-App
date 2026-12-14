@@ -866,10 +866,12 @@ class FinanceController extends ChangeNotifier {
   }) async {
     final now = DateTime.now();
     final targets = allModes ? FinanceMode.values : [activeMode];
-    final nextCycleStarts =
-        Map<FinanceMode, DateTime>.from(_settings.monthCycleStarts);
-    final nextOpenings =
-        Map<FinanceMode, double>.from(_settings.openingBalances);
+    final nextCycleStarts = Map<FinanceMode, DateTime>.from(
+      _settings.monthCycleStarts ?? const {},
+    );
+    final nextOpenings = Map<FinanceMode, double>.from(
+      _settings.openingBalances ?? const {},
+    );
     final nextBudgets =
         Map<FinanceMode, double>.from(_settings.monthlyBudgets);
 

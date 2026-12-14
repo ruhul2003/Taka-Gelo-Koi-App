@@ -50,16 +50,16 @@ class AppSettings {
   final bool isSignedIn;
   final double lowBalanceThreshold;
   final Map<FinanceMode, double> monthlyBudgets;
-  final Map<FinanceMode, DateTime> monthCycleStarts;
-  final Map<FinanceMode, double> openingBalances;
+  final Map<FinanceMode, DateTime>? monthCycleStarts;
+  final Map<FinanceMode, double>? openingBalances;
 
   bool get isBengali => language == AppLanguage.bn;
 
   double budgetFor(FinanceMode mode) => monthlyBudgets[mode] ?? 15000;
 
-  DateTime? cycleStartFor(FinanceMode mode) => monthCycleStarts[mode];
+  DateTime? cycleStartFor(FinanceMode mode) => monthCycleStarts?[mode];
 
-  double openingBalanceFor(FinanceMode mode) => openingBalances[mode] ?? 0.0;
+  double openingBalanceFor(FinanceMode mode) => openingBalances?[mode] ?? 0.0;
 
   AppSettings copyWith({
     AppLanguage? language,
@@ -84,8 +84,9 @@ class AppSettings {
       isSignedIn: isSignedIn ?? this.isSignedIn,
       lowBalanceThreshold: lowBalanceThreshold ?? this.lowBalanceThreshold,
       monthlyBudgets: monthlyBudgets ?? this.monthlyBudgets,
-      monthCycleStarts: monthCycleStarts ?? this.monthCycleStarts,
-      openingBalances: openingBalances ?? this.openingBalances,
+      monthCycleStarts:
+          monthCycleStarts ?? this.monthCycleStarts ?? const {},
+      openingBalances: openingBalances ?? this.openingBalances ?? const {},
     );
   }
 
@@ -103,11 +104,12 @@ class AppSettings {
         for (final entry in monthlyBudgets.entries) entry.key.key: entry.value,
       },
       'monthCycleStarts': {
-        for (final entry in monthCycleStarts.entries)
+        for (final entry in (monthCycleStarts ?? const {}).entries)
           entry.key.key: entry.value.toIso8601String(),
       },
       'openingBalances': {
-        for (final entry in openingBalances.entries) entry.key.key: entry.value,
+        for (final entry in (openingBalances ?? const {}).entries)
+          entry.key.key: entry.value,
       },
     };
   }
