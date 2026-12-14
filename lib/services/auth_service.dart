@@ -1,5 +1,9 @@
+import 'dart:convert';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+
+import '../data/local_storage_service.dart';
 
 class AuthAccountInfo {
   const AuthAccountInfo({
@@ -53,16 +57,21 @@ abstract class AuthService {
   Future<void> deleteAccount();
 }
 
-/// Real Firebase Authentication + Google Sign-In implementation for production.
+/// Real Firebase Authentication + Google Sign-In implementation with local
+/// offline fallback when the device cannot reach Firebase servers.
 class FirebaseAuthService implements AuthService {
-  FirebaseAuthService({FirebaseAuth? auth}) : _auth = auth;
+  FirebaseAuthService({FirebaseAuth? auth, LocalStorageService? storage})
+      : _auth = auth,
+        _storage = storage;
 
   /// Web OAuth 2.0 client ID from `android/app/google-services.json` (`client_type: 3`).
   static const String _webClientId =
       '559515387615-4pvumkrh46r8418k386jctabu71i5vd1.apps.googleusercontent.com';
 
   final FirebaseAuth? _auth;
+  final LocalStorageService? _storage;
   Future<void>? _googleInitFuture;
+  AuthAccountInfo? _offlineUser;
 
   FirebaseAuth get _firebaseAuth => _auth ?? FirebaseAuth.instance;
 
@@ -90,14 +99,62 @@ class FirebaseAuthService implements AuthService {
     );
   }
 
+  String _hashPassword(String email, String password) {
+    final bytes = utf8.encode('${email.trim().toLowerCase()}::$password::tgk');
+    var h1 = 0x811c9dc5;
+    var h2 = 0x9e3779b9;
+    for (final b in bytes) {
+      h1 ^= b;
+      h1 = (h1 * 0x01000193) & 0xFFFFFFFF;
+      h2 = ((h2 << 5) + h2 + b) & 0xFFFFFFFF;
+    }
+    return '${h1.toRadixString(16)}_${h2.toRadixString(16)}';
+  }
+
+  Future<void> _cacheLocalAccount({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    final storage = _storage;
+    if (storage == null) return;
+    final key = email.trim().toLowerCase();
+    final accounts = storage.loadOfflineAuthAccounts();
+    accounts[key] = {
+      'name': name.trim().isEmpty ? 'User' : name.trim(),
+      'email': email.trim(),
+      'hash': _hashPassword(key, password),
+    };
+    await storage.saveOfflineAuthAccounts(accounts);
+  }
+
+  Future<void> _setActiveOfflineSession(AuthAccountInfo info) async {
+    _offlineUser = info;
+    await _storage?.saveOfflineActiveSession({
+      'uid': info.uid,
+      'displayName': info.displayName,
+      'email': info.email,
+      'isAnonymous': info.isAnonymous,
+    });
+  }
+
   @override
   AuthAccountInfo? currentUser() {
     try {
       final user = _firebaseAuth.currentUser;
-      return user == null ? null : _fromFirebaseUser(user);
-    } catch (_) {
-      return null;
-    }
+      if (user != null) return _fromFirebaseUser(user);
+    } catch (_) {}
+    if (_offlineUser != null) return _offlineUser;
+    final saved = _storage?.loadOfflineActiveSession();
+    if (saved == null) return null;
+    final info = AuthAccountInfo(
+      uid: saved['uid'] as String? ?? 'local_user',
+      displayName: saved['displayName'] as String? ?? 'User',
+      email: saved['email'] as String? ?? '',
+      isAnonymous: saved['isAnonymous'] as bool? ?? false,
+    );
+    _offlineUser = info;
+    return info;
   }
 
   @override
@@ -106,9 +163,11 @@ class FirebaseAuthService implements AuthService {
     required String email,
     required String password,
   }) async {
+    final trimmedEmail = email.trim();
+    final trimmedName = name.trim();
     try {
       final credential = await _firebaseAuth.createUserWithEmailAndPassword(
-        email: email.trim(),
+        email: trimmedEmail,
         password: password,
       );
       final user = credential.user;
@@ -118,15 +177,52 @@ class FirebaseAuthService implements AuthService {
           message: 'Account could not be created. Please try again.',
         );
       }
-      if (name.trim().isNotEmpty) {
-        await user.updateDisplayName(name.trim());
+      if (trimmedName.isNotEmpty) {
+        await user.updateDisplayName(trimmedName);
         await user.reload();
       }
+      await _cacheLocalAccount(
+        name: trimmedName,
+        email: trimmedEmail,
+        password: password,
+      );
+      await _storage?.clearOfflineActiveSession();
+      _offlineUser = null;
       return _fromFirebaseUser(
         _firebaseAuth.currentUser ?? user,
-        fallbackName: name,
+        fallbackName: trimmedName,
       );
     } on FirebaseAuthException catch (e) {
+      if (e.code == 'network-request-failed' ||
+          e.code == 'operation-not-allowed') {
+        final storage = _storage;
+        final key = trimmedEmail.toLowerCase();
+        if (storage != null) {
+          final accounts = storage.loadOfflineAuthAccounts();
+          if (accounts.containsKey(key)) {
+            throw const AuthFailure(
+              code: 'email-already-in-use',
+              message: 'An account already exists with this email.',
+            );
+          }
+          await _cacheLocalAccount(
+            name: trimmedName,
+            email: trimmedEmail,
+            password: password,
+          );
+        }
+        final offline = AuthAccountInfo(
+          uid: 'local_$key',
+          displayName: trimmedName.isEmpty
+              ? (trimmedEmail.contains('@')
+                  ? trimmedEmail.split('@').first
+                  : 'User')
+              : trimmedName,
+          email: trimmedEmail,
+        );
+        await _setActiveOfflineSession(offline);
+        return offline;
+      }
       throw _mapFirebaseError(e);
     }
   }
@@ -136,9 +232,10 @@ class FirebaseAuthService implements AuthService {
     required String email,
     required String password,
   }) async {
+    final trimmedEmail = email.trim();
     try {
       final credential = await _firebaseAuth.signInWithEmailAndPassword(
-        email: email.trim(),
+        email: trimmedEmail,
         password: password,
       );
       final user = credential.user;
@@ -148,8 +245,39 @@ class FirebaseAuthService implements AuthService {
           message: 'Sign in failed. Please try again.',
         );
       }
-      return _fromFirebaseUser(user);
+      final info = _fromFirebaseUser(user);
+      await _cacheLocalAccount(
+        name: info.displayName,
+        email: trimmedEmail,
+        password: password,
+      );
+      await _storage?.clearOfflineActiveSession();
+      _offlineUser = null;
+      return info;
     } on FirebaseAuthException catch (e) {
+      if (e.code == 'network-request-failed') {
+        final storage = _storage;
+        if (storage != null) {
+          final key = trimmedEmail.toLowerCase();
+          final accounts = storage.loadOfflineAuthAccounts();
+          final record = accounts[key];
+          if (record != null) {
+            if (record['hash'] == _hashPassword(key, password)) {
+              final offline = AuthAccountInfo(
+                uid: 'local_$key',
+                displayName: record['name'] as String? ?? 'User',
+                email: record['email'] as String? ?? trimmedEmail,
+              );
+              await _setActiveOfflineSession(offline);
+              return offline;
+            }
+            throw const AuthFailure(
+              code: 'wrong-password',
+              message: 'Incorrect email or password.',
+            );
+          }
+        }
+      }
       throw _mapFirebaseError(e);
     }
   }
@@ -242,26 +370,32 @@ class FirebaseAuthService implements AuthService {
       if (e.code == 'operation-not-allowed' ||
           e.code == 'network-request-failed' ||
           e.code == 'admin-restricted-operation') {
-        return const AuthAccountInfo(
+        const guest = AuthAccountInfo(
           uid: 'local_guest',
           displayName: 'Guest User',
           email: '',
           isAnonymous: true,
         );
+        await _setActiveOfflineSession(guest);
+        return guest;
       }
       throw _mapFirebaseError(e);
     } catch (_) {
-      return const AuthAccountInfo(
+      const guest = AuthAccountInfo(
         uid: 'local_guest',
         displayName: 'Guest User',
         email: '',
         isAnonymous: true,
       );
+      await _setActiveOfflineSession(guest);
+      return guest;
     }
   }
 
   @override
   Future<void> signOut() async {
+    _offlineUser = null;
+    await _storage?.clearOfflineActiveSession();
     try {
       await _firebaseAuth.signOut();
     } catch (_) {}
@@ -273,6 +407,17 @@ class FirebaseAuthService implements AuthService {
 
   @override
   Future<void> deleteAccount() async {
+    final activeOffline = _offlineUser;
+    _offlineUser = null;
+    await _storage?.clearOfflineActiveSession();
+    if (activeOffline != null && activeOffline.email.isNotEmpty) {
+      final storage = _storage;
+      if (storage != null) {
+        final accounts = storage.loadOfflineAuthAccounts();
+        accounts.remove(activeOffline.email.trim().toLowerCase());
+        await storage.saveOfflineAuthAccounts(accounts);
+      }
+    }
     final user = _firebaseAuth.currentUser;
     if (user == null) return;
     try {

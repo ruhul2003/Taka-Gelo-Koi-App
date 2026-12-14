@@ -19,6 +19,8 @@ class LocalStorageService {
   static const String _duesGoalsSeededKey = 'taka_gelo_koi_dues_goals_seeded_v1';
   static const String _checklistKey = 'taka_gelo_koi_checklist_v1';
   static const String _checklistSeededKey = 'taka_gelo_koi_checklist_seeded_v1';
+  static const String _offlineAuthAccountsKey = 'taka_gelo_koi_offline_accounts_v1';
+  static const String _offlineActiveSessionKey = 'taka_gelo_koi_offline_session_v1';
 
   final SharedPreferences _prefs;
 
@@ -144,5 +146,47 @@ class LocalStorageService {
   Future<void> saveChecklist(List<ChecklistItem> items) async {
     final encoded = jsonEncode(items.map((e) => e.toJson()).toList());
     await _prefs.setString(_checklistKey, encoded);
+  }
+
+  Map<String, Map<String, dynamic>> loadOfflineAuthAccounts() {
+    final raw = _prefs.getString(_offlineAuthAccountsKey);
+    if (raw == null || raw.isEmpty) return {};
+    try {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      return decoded.map(
+        (key, value) => MapEntry(
+          key,
+          value is Map<String, dynamic>
+              ? value
+              : Map<String, dynamic>.from(value as Map),
+        ),
+      );
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> saveOfflineAuthAccounts(
+    Map<String, Map<String, dynamic>> accounts,
+  ) async {
+    await _prefs.setString(_offlineAuthAccountsKey, jsonEncode(accounts));
+  }
+
+  Map<String, dynamic>? loadOfflineActiveSession() {
+    final raw = _prefs.getString(_offlineActiveSessionKey);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      return jsonDecode(raw) as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> saveOfflineActiveSession(Map<String, dynamic> session) async {
+    await _prefs.setString(_offlineActiveSessionKey, jsonEncode(session));
+  }
+
+  Future<void> clearOfflineActiveSession() async {
+    await _prefs.remove(_offlineActiveSessionKey);
   }
 }

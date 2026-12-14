@@ -20,7 +20,9 @@ Future<void> main() async {
   final storage = await LocalStorageService.create();
   final controller = FinanceController(
     storage,
-    authService: firebaseReady ? FirebaseAuthService() : LocalAuthService(),
+    authService: firebaseReady
+        ? FirebaseAuthService(storage: storage)
+        : LocalAuthService(),
   );
   await controller.init();
 
