@@ -65,6 +65,13 @@ class TransactionTile extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: category.color.withAlpha(28),
                   borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: category.color.withAlpha(35),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
                 ),
                 child: Icon(
                   category.icon,

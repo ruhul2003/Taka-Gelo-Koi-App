@@ -139,10 +139,16 @@ class _AppShellState extends State<AppShell> {
                     boxShadow: [
                       BoxShadow(
                         color: isDark
-                            ? Colors.black.withAlpha(90)
-                            : AppColors.lavenderShadowDark.withAlpha(185),
-                        blurRadius: 18,
-                        offset: const Offset(0, 8),
+                            ? Colors.black.withAlpha(135)
+                            : AppColors.lavenderShadowDark.withAlpha(215),
+                        blurRadius: 24,
+                        spreadRadius: 1,
+                        offset: const Offset(0, 10),
+                      ),
+                      BoxShadow(
+                        color: AppColors.indigoGlow.withAlpha(isDark ? 30 : 20),
+                        blurRadius: 16,
+                        offset: const Offset(0, 4),
                       ),
                     ],
                   ),
@@ -221,9 +227,15 @@ class _AppShellState extends State<AppShell> {
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: AppColors.indigoGlow.withAlpha(125),
-                              blurRadius: 16,
-                              offset: const Offset(0, 6),
+                              color: AppColors.indigoGlow.withAlpha(155),
+                              blurRadius: 20,
+                              spreadRadius: 1,
+                              offset: const Offset(0, 8),
+                            ),
+                            BoxShadow(
+                              color: Colors.black.withAlpha(70),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4),
                             ),
                           ],
                         ),

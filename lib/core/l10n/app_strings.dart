@@ -165,6 +165,8 @@ class AppStrings {
       : 'This will permanently remove all locally stored transactions.';
   String get cancel => isBn ? 'বাতিল' : 'Cancel';
   String get confirm => isBn ? 'নিশ্চিত করুন' : 'Confirm';
+  String get change => isBn ? 'পরিবর্তন' : 'Change';
+  String get selectMode => isBn ? 'হিসাবের ধরন নির্বাচন করুন' : 'Select Finance Mode';
   String get copiedToClipboard =>
       isBn ? 'ক্লিপবোর্ডে কপি করা হয়েছে' : 'Copied to clipboard';
   String get demoLoadedMsg =>

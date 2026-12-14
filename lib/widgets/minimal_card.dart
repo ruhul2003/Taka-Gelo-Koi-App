@@ -36,21 +36,33 @@ class MinimalCard extends StatelessWidget {
         boxShadow: isDark
             ? [
                 BoxShadow(
-                  color: Colors.black.withAlpha(65),
-                  blurRadius: 16,
-                  offset: const Offset(0, 8),
+                  color: Colors.black.withAlpha(115),
+                  blurRadius: 22,
+                  spreadRadius: 1,
+                  offset: const Offset(0, 10),
+                ),
+                BoxShadow(
+                  color: AppColors.indigoGlow.withAlpha(24),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
                 ),
               ]
             : [
                 const BoxShadow(
                   color: AppColors.lavenderShadowLight,
-                  blurRadius: 12,
-                  offset: Offset(-4, -4),
+                  blurRadius: 14,
+                  offset: Offset(-5, -5),
                 ),
                 BoxShadow(
-                  color: AppColors.lavenderShadowDark.withAlpha(170),
-                  blurRadius: 16,
-                  offset: const Offset(6, 8),
+                  color: AppColors.lavenderShadowDark.withAlpha(205),
+                  blurRadius: 22,
+                  spreadRadius: 1,
+                  offset: const Offset(6, 10),
+                ),
+                BoxShadow(
+                  color: AppColors.indigoGlow.withAlpha(18),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
                 ),
               ],
       ),

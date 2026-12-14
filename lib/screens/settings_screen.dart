@@ -29,6 +29,7 @@ class SettingsScreen extends StatelessWidget {
     final isBn = settings.isBengali;
     final strings = AppStrings(isBn);
     final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return SafeArea(
       child: ListView(
@@ -46,6 +47,17 @@ class SettingsScreen extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.4,
                   ),
+                ),
+              ),
+              IconButton(
+                onPressed: () => controller.setThemeChoice(
+                  isDark ? AppThemeChoice.light : AppThemeChoice.dark,
+                ),
+                icon: Icon(
+                  isDark
+                      ? Icons.light_mode_outlined
+                      : Icons.dark_mode_outlined,
+                  size: 22,
                 ),
               ),
               IconButton(

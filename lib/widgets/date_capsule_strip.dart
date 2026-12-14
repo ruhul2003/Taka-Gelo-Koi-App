@@ -91,12 +91,23 @@ class _DateCapsuleStripState extends State<DateCapsuleStrip> {
                       boxShadow: selected
                           ? [
                               BoxShadow(
-                                color: AppColors.indigoGlow.withAlpha(110),
-                                blurRadius: 16,
-                                offset: const Offset(0, 6),
+                                color: AppColors.indigoGlow.withAlpha(135),
+                                blurRadius: 18,
+                                offset: const Offset(0, 8),
+                              ),
+                              BoxShadow(
+                                color: Colors.black.withAlpha(80),
+                                blurRadius: 12,
+                                offset: const Offset(0, 4),
                               ),
                             ]
-                          : null,
+                          : [
+                              BoxShadow(
+                                color: Colors.black.withAlpha(55),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,

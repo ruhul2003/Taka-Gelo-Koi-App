@@ -106,7 +106,7 @@ class AnalyticsScreen extends StatelessWidget {
                           crossAxisCount: 3,
                           mainAxisSpacing: 14,
                           crossAxisSpacing: 10,
-                          mainAxisExtent: 132,
+                          mainAxisExtent: 136,
                         ),
                         children: [
                           NeumorphicTile(

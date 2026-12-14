@@ -3,8 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../core/theme/app_theme.dart';
 
-/// Soft raised rounded-square tile inspired by the 3-column icon grid
-/// in the reference UI.
+/// Soft raised rounded card with the metric icon + value inside the card
+/// and its descriptive label below the card.
 class NeumorphicTile extends StatelessWidget {
   const NeumorphicTile({
     super.key,
@@ -42,8 +42,9 @@ class NeumorphicTile extends StatelessWidget {
         children: [
           AnimatedContainer(
             duration: const Duration(milliseconds: 180),
-            width: 72,
-            height: 72,
+            width: double.infinity,
+            height: 86,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
             decoration: BoxDecoration(
               color: tileBg,
               borderRadius: BorderRadius.circular(22),
@@ -58,70 +59,89 @@ class NeumorphicTile extends StatelessWidget {
               boxShadow: isDark
                   ? [
                       BoxShadow(
+                        color: Colors.black.withAlpha(110),
+                        blurRadius: 20,
+                        offset: const Offset(0, 9),
+                      ),
+                      BoxShadow(
                         color: selected
-                            ? AppColors.indigoGlow.withAlpha(65)
-                            : Colors.black.withAlpha(80),
+                            ? AppColors.indigoGlow.withAlpha(85)
+                            : AppColors.indigoGlow.withAlpha(20),
                         blurRadius: 14,
-                        offset: const Offset(0, 6),
+                        offset: const Offset(0, 4),
                       ),
                     ]
                   : [
                       const BoxShadow(
                         color: AppColors.lavenderShadowLight,
-                        blurRadius: 10,
-                        offset: Offset(-4, -4),
+                        blurRadius: 12,
+                        offset: Offset(-5, -5),
                       ),
                       BoxShadow(
                         color: selected
-                            ? AppColors.indigoGlow.withAlpha(60)
-                            : AppColors.lavenderShadowDark.withAlpha(185),
-                        blurRadius: 14,
-                        offset: const Offset(5, 7),
+                            ? AppColors.indigoGlow.withAlpha(75)
+                            : AppColors.lavenderShadowDark.withAlpha(210),
+                        blurRadius: 20,
+                        spreadRadius: 1,
+                        offset: const Offset(6, 9),
                       ),
                     ],
             ),
-            child: Center(
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      iconColor.withAlpha(42),
-                      iconColor.withAlpha(18),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        iconColor.withAlpha(42),
+                        iconColor.withAlpha(18),
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(11),
+                    boxShadow: [
+                      BoxShadow(
+                        color: iconColor.withAlpha(38),
+                        blurRadius: 8,
+                        offset: const Offset(0, 3),
+                      ),
                     ],
                   ),
-                  borderRadius: BorderRadius.circular(14),
+                  child: Icon(icon, color: iconColor, size: 18),
                 ),
-                child: Icon(icon, color: iconColor, size: 22),
-              ),
+                const SizedBox(height: 8),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    subtitle,
+                    maxLines: 1,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w800,
+                      color: scheme.onSurface,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 7),
           Text(
             title,
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w700,
-              color: scheme.onSurface,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            subtitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: scheme.onSurface.withAlpha(135),
-              fontFeatures: const [FontFeature.tabularFigures()],
+              fontSize: 12.5,
+              height: 1.15,
+              fontWeight: FontWeight.w600,
+              color: scheme.onSurface.withAlpha(185),
             ),
           ),
         ],

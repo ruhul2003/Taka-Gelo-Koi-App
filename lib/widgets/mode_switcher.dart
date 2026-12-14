@@ -30,6 +30,7 @@ class ModeSwitcher extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       padding: const EdgeInsets.all(4),
@@ -37,6 +38,15 @@ class ModeSwitcher extends StatelessWidget {
         color: scheme.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: scheme.outline),
+        boxShadow: [
+          BoxShadow(
+            color: isDark
+                ? Colors.black.withAlpha(85)
+                : Colors.black.withAlpha(16),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: Row(
         children: FinanceMode.values.map((mode) {
@@ -56,6 +66,15 @@ class ModeSwitcher extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: selected ? scheme.primary : Colors.transparent,
                   borderRadius: BorderRadius.circular(10),
+                  boxShadow: selected
+                      ? [
+                          BoxShadow(
+                            color: scheme.primary.withAlpha(90),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ]
+                      : null,
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,

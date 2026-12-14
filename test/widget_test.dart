@@ -35,9 +35,18 @@ void main() {
     await tester.tapAt(const Offset(750, 300));
     await tester.pumpAndSettle();
 
-    // Switch directly to Study tab on dashboard
-    await tester.tap(find.text('Study').first);
+    // Verify only the active mode ('Daily') is shown with the Change button
+    expect(find.text('Daily'), findsOneWidget);
+    expect(find.text('Business'), findsNothing);
+    expect(find.text('Study'), findsNothing);
+
+    // Switch to Study mode via the Change button
+    await tester.tap(find.byKey(const ValueKey('change_mode_button')));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Study').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Study'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Academic vs Pocket Split'),
       200,

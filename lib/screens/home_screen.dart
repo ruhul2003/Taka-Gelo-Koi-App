@@ -91,15 +91,27 @@ class _HomeScreenState extends State<HomeScreen> {
           // ---------------- TALLER UPPER MIDNIGHT INDIGO PANEL ----------------
           SliverToBoxAdapter(
             child: Container(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [
-                    Color(0xFF0E1329),
-                    Color(0xFF1A2247),
-                  ],
+                  colors: isDark
+                      ? const [
+                          Color(0xFF0A0E20),
+                          Color(0xFF141A38),
+                        ]
+                      : const [
+                          Color(0xFF121836),
+                          Color(0xFF1E2854),
+                        ],
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withAlpha(isDark ? 120 : 55),
+                    blurRadius: 24,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
               ),
               child: SafeArea(
                 bottom: false,
@@ -186,78 +198,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
 
-                    // Daily | Business | Study Costs Tabs on Dashboard
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 18),
-                      child: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withAlpha(16),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: Colors.white.withAlpha(20),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: FinanceMode.values.map((m) {
-                            final selected = m == mode;
-                            return GestureDetector(
-                              onTap: () {
-                                if (!selected) {
-                                  HapticFeedback.selectionClick();
-                                  setState(() => _selectedDay = null);
-                                  controller.setActiveMode(m);
-                                }
-                              },
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 180),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  gradient: selected
-                                      ? const LinearGradient(
-                                          colors: [
-                                            Color(0xFF6B7BFF),
-                                            Color(0xFF4F5CEB),
-                                          ],
-                                        )
-                                      : null,
-                                  borderRadius: BorderRadius.circular(999),
-                                  boxShadow: selected
-                                      ? [
-                                          BoxShadow(
-                                            color: AppColors.indigoGlow
-                                                .withAlpha(110),
-                                            blurRadius: 12,
-                                            offset: const Offset(0, 3),
-                                          ),
-                                        ]
-                                      : null,
-                                ),
-                                child: Text(
-                                  strings.modeLabel(m),
-                                  style: TextStyle(
-                                    color: selected
-                                        ? Colors.white
-                                        : Colors.white.withAlpha(175),
-                                    fontSize: 13.5,
-                                    fontWeight: selected
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                            );
-                          }).toList(),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 22),
-
-                    // Current Balance + Glass Stat Cards + Monthly Budget (taller upper half)
+                    // Current Balance + Active Mode Badge & Change Button + Glass Stat Cards + Monthly Budget
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 18),
                       child: Column(
@@ -274,22 +215,139 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           ),
                           const SizedBox(height: 6),
-                          Text(
-                            AppFormatters.formatCurrency(
-                              currentBalance,
-                              symbol: settings.currencySymbol,
-                            ),
-                            style: TextStyle(
-                              color: currentBalance < 0
-                                  ? const Color(0xFFFCA5A5)
-                                  : Colors.white,
-                              fontSize: 38,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.8,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Expanded(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    AppFormatters.formatCurrency(
+                                      currentBalance,
+                                      symbol: settings.currencySymbol,
+                                    ),
+                                    style: TextStyle(
+                                      color: currentBalance < 0
+                                          ? const Color(0xFFFCA5A5)
+                                          : Colors.white,
+                                      fontSize: 38,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -0.8,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Container(
+                                padding: const EdgeInsets.all(4),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withAlpha(18),
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                    color: Colors.white.withAlpha(30),
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withAlpha(85),
+                                      blurRadius: 16,
+                                      offset: const Offset(0, 6),
+                                    ),
+                                  ],
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 11,
+                                        vertical: 7,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        gradient: const LinearGradient(
+                                          colors: [
+                                            Color(0xFF6B7BFF),
+                                            Color(0xFF4F5CEB),
+                                          ],
+                                        ),
+                                        borderRadius:
+                                            BorderRadius.circular(999),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: AppColors.indigoGlow
+                                                .withAlpha(110),
+                                            blurRadius: 10,
+                                            offset: const Offset(0, 3),
+                                          ),
+                                        ],
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            _modeIcon(mode),
+                                            size: 14,
+                                            color: Colors.white,
+                                          ),
+                                          const SizedBox(width: 5),
+                                          Text(
+                                            strings.modeLabel(mode),
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Material(
+                                      color: Colors.transparent,
+                                      child: InkWell(
+                                        key: const ValueKey('change_mode_button'),
+                                        onTap: () => _showModePickerSheet(
+                                          context,
+                                          controller,
+                                          strings,
+                                        ),
+                                        borderRadius:
+                                            BorderRadius.circular(999),
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 7,
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                Icons.swap_horiz_rounded,
+                                                size: 15,
+                                                color:
+                                                    Colors.white.withAlpha(215),
+                                              ),
+                                              const SizedBox(width: 4),
+                                              Text(
+                                                strings.change,
+                                                style: TextStyle(
+                                                  color: Colors.white
+                                                      .withAlpha(220),
+                                                  fontSize: 12.5,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 22),
 
@@ -620,14 +678,39 @@ class _HomeScreenState extends State<HomeScreen> {
                                                     : Colors.white),
                                           ),
                                           boxShadow: isDark
-                                              ? null
-                                              : [
+                                              ? [
                                                   BoxShadow(
+                                                    color: Colors.black
+                                                        .withAlpha(95),
+                                                    blurRadius: 12,
+                                                    offset: const Offset(0, 5),
+                                                  ),
+                                                  if (isSelected)
+                                                    BoxShadow(
+                                                      color: AppColors
+                                                          .indigoGlow
+                                                          .withAlpha(90),
+                                                      blurRadius: 14,
+                                                      offset:
+                                                          const Offset(0, 4),
+                                                    ),
+                                                ]
+                                              : [
+                                                  const BoxShadow(
                                                     color: AppColors
-                                                        .lavenderShadowDark
-                                                        .withAlpha(155),
-                                                    blurRadius: 8,
-                                                    offset: const Offset(2, 4),
+                                                        .lavenderShadowLight,
+                                                    blurRadius: 10,
+                                                    offset: Offset(-3, -3),
+                                                  ),
+                                                  BoxShadow(
+                                                    color: isSelected
+                                                        ? AppColors.indigoGlow
+                                                            .withAlpha(105)
+                                                        : AppColors
+                                                            .lavenderShadowDark
+                                                            .withAlpha(195),
+                                                    blurRadius: 14,
+                                                    offset: const Offset(4, 7),
                                                   ),
                                                 ],
                                         ),
@@ -792,6 +875,142 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  IconData _modeIcon(FinanceMode mode) {
+    switch (mode) {
+      case FinanceMode.daily:
+        return Icons.calendar_today_outlined;
+      case FinanceMode.business:
+        return Icons.storefront_outlined;
+      case FinanceMode.study:
+        return Icons.school_outlined;
+    }
+  }
+
+  Future<void> _showModePickerSheet(
+    BuildContext context,
+    FinanceController controller,
+    AppStrings strings,
+  ) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
+
+    return showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      backgroundColor:
+          isDark ? AppColors.darkSurface : AppColors.lavenderSheet,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (sheetContext) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: scheme.onSurface.withAlpha(45),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                strings.selectMode,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 14),
+              ...FinanceMode.values.map((m) {
+                final selected = m == controller.activeMode;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: MinimalCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      Navigator.of(sheetContext).pop();
+                      if (!selected) {
+                        setState(() => _selectedDay = null);
+                        controller.setActiveMode(m);
+                      }
+                    },
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: selected
+                                ? AppColors.indigoGlow
+                                : scheme.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            _modeIcon(m),
+                            size: 20,
+                            color: selected ? Colors.white : scheme.onSurface,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                strings.modeLabel(m),
+                                style: TextStyle(
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: selected
+                                      ? AppColors.indigoGlow
+                                      : scheme.onSurface,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                strings.modeDescription(m),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: scheme.onSurface.withAlpha(155),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Icon(
+                          selected
+                              ? Icons.check_circle_rounded
+                              : Icons.radio_button_unchecked_rounded,
+                          color: selected
+                              ? AppColors.indigoGlow
+                              : scheme.onSurface.withAlpha(80),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   void _deleteWithUndo(
     BuildContext context,
     AppStrings strings,
@@ -831,9 +1050,21 @@ class _GlassStatBox extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 14),
       decoration: BoxDecoration(
-        color: Colors.white.withAlpha(14),
+        color: Colors.white.withAlpha(16),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withAlpha(24)),
+        border: Border.all(color: Colors.white.withAlpha(28)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(70),
+            blurRadius: 16,
+            offset: const Offset(0, 7),
+          ),
+          BoxShadow(
+            color: iconColor.withAlpha(28),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
         children: [
