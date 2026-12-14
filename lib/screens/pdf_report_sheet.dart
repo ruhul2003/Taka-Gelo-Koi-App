@@ -280,6 +280,7 @@ class _PdfReportSheetState extends State<_PdfReportSheet> {
             SizedBox(
               height: 38,
               child: ListView.separated(
+                padding: EdgeInsets.zero,
                 scrollDirection: Axis.horizontal,
                 itemCount: years.length,
                 separatorBuilder: (_, __) => const SizedBox(width: 8),
@@ -308,6 +309,7 @@ class _PdfReportSheetState extends State<_PdfReportSheet> {
               ),
               const SizedBox(height: 8),
               GridView.builder(
+                padding: EdgeInsets.zero,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: 12,

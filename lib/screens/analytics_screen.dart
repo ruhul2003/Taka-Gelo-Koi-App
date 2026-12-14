@@ -76,10 +76,12 @@ class AnalyticsScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 16),
 
                       // 3x2 Neumorphic Insight Grid
                       GridView(
+                        padding: EdgeInsets.zero,
+                        clipBehavior: Clip.none,
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
                         gridDelegate:
