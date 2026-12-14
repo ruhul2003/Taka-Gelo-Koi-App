@@ -372,36 +372,6 @@ class SettingsScreen extends StatelessWidget {
                 const Divider(),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.data_object_rounded),
-                  title: Text(
-                    strings.exportJson,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  onTap: () => showExportContentDialog(
-                    context,
-                    title: strings.exportJson,
-                    content: controller.exportAsJson(),
-                    strings: strings,
-                  ),
-                ),
-                const Divider(),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.table_chart_outlined),
-                  title: Text(
-                    strings.exportCsv,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  onTap: () => showExportContentDialog(
-                    context,
-                    title: strings.exportCsv,
-                    content: controller.exportAsCsv(),
-                    strings: strings,
-                  ),
-                ),
-                const Divider(),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
                   leading: const Icon(
                     Icons.delete_sweep_outlined,
                     color: AppColors.expense,
@@ -678,42 +648,7 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
-/// Copies [content] to clipboard, announces it, and previews it in a dialog.
-Future<void> showExportContentDialog(
-  BuildContext context, {
-  required String title,
-  required String content,
-  required AppStrings strings,
-}) async {
-  await Clipboard.setData(ClipboardData(text: content));
-  if (!context.mounted) return;
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(strings.copiedToClipboard)),
-  );
-  await showDialog<void>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: Text(title),
-      content: SizedBox(
-        width: double.maxFinite,
-        child: SingleChildScrollView(
-          child: SelectableText(
-            content,
-            style: const TextStyle(fontFamily: 'monospace', fontSize: 11.5),
-          ),
-        ),
-      ),
-      actions: [
-        FilledButton(
-          onPressed: () => Navigator.of(dialogContext).pop(),
-          child: Text(strings.confirm),
-        ),
-      ],
-    ),
-  );
-}
-
-/// Bottom sheet offering quick JSON backup or CSV export actions from Home.
+/// Bottom sheet offering quick PDF export & new month actions from Home.
 Future<void> showBackupOptionsSheet(
   BuildContext context, {
   required FinanceController controller,
@@ -748,28 +683,13 @@ Future<void> showBackupOptionsSheet(
               },
             ),
             ListTile(
-              leading: const Icon(Icons.data_object_rounded),
-              title: Text(strings.exportJson),
+              leading: const Icon(Icons.event_repeat_rounded),
+              title: Text(strings.startNewMonth),
               onTap: () {
                 Navigator.of(sheetContext).pop();
-                showExportContentDialog(
+                showStartNewMonthSheet(
                   context,
-                  title: strings.exportJson,
-                  content: controller.exportAsJson(),
-                  strings: strings,
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.table_chart_outlined),
-              title: Text(strings.exportCsv),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                showExportContentDialog(
-                  context,
-                  title: strings.exportCsv,
-                  content: controller.exportAsCsv(),
-                  strings: strings,
+                  controller: controller,
                 );
               },
             ),
