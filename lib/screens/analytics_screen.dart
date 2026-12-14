@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../core/l10n/app_strings.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/formatters.dart';
-import '../models/app_settings.dart';
 import '../models/finance_mode.dart';
 import '../state/finance_controller.dart';
 import '../widgets/cashflow_bar_chart.dart';
@@ -12,8 +11,9 @@ import '../widgets/date_capsule_strip.dart';
 import '../widgets/midnight_top_header.dart';
 import '../widgets/minimal_card.dart';
 import '../widgets/neumorphic_tile.dart';
+import '../widgets/notification_bell_button.dart';
+import '../widgets/ocean_glass_backdrop.dart';
 import '../widgets/study_split_card.dart';
-import '../widgets/wave_curve_clipper.dart';
 
 class AnalyticsScreen extends StatelessWidget {
   const AnalyticsScreen({
@@ -32,7 +32,7 @@ class AnalyticsScreen extends StatelessWidget {
     final strings = AppStrings(isBn);
     final mode = controller.activeMode;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final topSurface = isDark ? AppColors.darkBg : AppColors.lavenderSheet;
+    final scheme = Theme.of(context).colorScheme;
 
     final breakdown = controller.expenseCategoryBreakdown();
     final topCategory = breakdown.isNotEmpty
@@ -47,26 +47,26 @@ class AnalyticsScreen extends StatelessWidget {
         : controller.savingsRatePercent();
     final buckets = controller.last7DaysCashflow();
 
-    return Container(
-      color: topSurface,
+    return OceanGlassBackdrop(
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
-          // Upper Lavender-Ice sheet (mirrors reference right phone)
           SafeArea(
             bottom: false,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 MidnightTopHeader(
+                  userName: settings.userName,
                   isBengali: isBn,
-                  isDarkTheme: isDark,
                   onDarkBackground: isDark,
-                  onToggleLanguage: () => controller.setLanguage(
-                    isBn ? AppLanguage.en : AppLanguage.bn,
-                  ),
+                  alertCount: controller.triggeredAlerts(mode).length,
                   onToggleTheme: () => controller.setThemeChoice(
                     isDark ? AppThemeChoice.light : AppThemeChoice.dark,
+                  ),
+                  onOpenAlerts: () => showAlertsSheet(
+                    context,
+                    controller: controller,
                   ),
                   onOpenDrawer: onOpenDrawer,
                 ),
@@ -106,30 +106,38 @@ class AnalyticsScreen extends StatelessWidget {
                           crossAxisCount: 3,
                           mainAxisSpacing: 14,
                           crossAxisSpacing: 10,
-                          mainAxisExtent: 136,
+                          mainAxisExtent: 132,
                         ),
                         children: [
                           NeumorphicTile(
                             icon: Icons.arrow_downward_rounded,
-                            iconColor: AppColors.income,
+                            iconColor: isDark
+                                ? AppColors.incomeOnDark
+                                : AppColors.income,
                             title: strings.income,
                             subtitle: AppFormatters.formatCurrency(
                               income,
                               symbol: settings.currencySymbol,
                             ),
+                            emphasize: income > expense,
+                            subdued: expense > income,
                           ),
                           NeumorphicTile(
                             icon: Icons.arrow_upward_rounded,
-                            iconColor: AppColors.expense,
+                            iconColor: isDark
+                                ? AppColors.expenseOnDark
+                                : AppColors.expense,
                             title: strings.expense,
                             subtitle: AppFormatters.formatCurrency(
                               expense,
                               symbol: settings.currencySymbol,
                             ),
+                            emphasize: expense > income,
+                            subdued: income > expense,
                           ),
                           NeumorphicTile(
                             icon: Icons.pie_chart_outline_rounded,
-                            iconColor: AppColors.indigoGlow,
+                            iconColor: scheme.primary,
                             title: mode == FinanceMode.business
                                 ? strings.profitMargin
                                 : strings.savingsRate,
@@ -137,13 +145,14 @@ class AnalyticsScreen extends StatelessWidget {
                           ),
                           NeumorphicTile(
                             icon: Icons.local_fire_department_outlined,
-                            iconColor: AppColors.warning,
+                            iconColor: scheme.primary,
                             title: strings.topCategory,
                             subtitle: topCategory,
+                            allowMultilineValue: true,
                           ),
                           NeumorphicTile(
                             icon: Icons.bolt_outlined,
-                            iconColor: const Color(0xFF06B6D4),
+                            iconColor: scheme.primary,
                             title: strings.avgDailySpend,
                             subtitle: AppFormatters.formatCurrency(
                               avgDaily,
@@ -152,7 +161,7 @@ class AnalyticsScreen extends StatelessWidget {
                           ),
                           NeumorphicTile(
                             icon: Icons.receipt_long_outlined,
-                            iconColor: const Color(0xFF8B5CF6),
+                            iconColor: scheme.primary,
                             title: strings.entryCount,
                             subtitle: '$txCount',
                           ),
@@ -197,65 +206,52 @@ class AnalyticsScreen extends StatelessWidget {
                           ],
                         ),
                       ),
+                      const SizedBox(height: 14),
+                      FrostedGlassPanel(
+                        useDarkHeroTint: true,
+                        borderRadius: 24,
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              strings.cashflowTitle,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            DateCapsuleStrip(
+                              buckets: buckets,
+                              currencySymbol: settings.currencySymbol,
+                              isBengali: isBn,
+                            ),
+                            const SizedBox(height: 16),
+                            Theme(
+                              data: Theme.of(context).copyWith(
+                                colorScheme:
+                                    Theme.of(context).colorScheme.copyWith(
+                                          onSurface: Colors.white,
+                                          outline: Colors.white.withAlpha(26),
+                                        ),
+                              ),
+                              child: CashflowBarChart(
+                                buckets: buckets,
+                                incomeLabel: strings.income,
+                                expenseLabel: strings.expense,
+                                incomeColor: AppColors.incomeOnDark,
+                                expenseColor: AppColors.expenseOnDark,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 12),
-
-                // S-Curve dip into Midnight Indigo bottom section
-                const WaveTransition(
-                  bottomColor: AppColors.midnightTop,
-                  height: 62,
-                  dropDownward: false,
-                ),
-              ],
-            ),
-          ),
-
-          // Lower Midnight Indigo Section with 5-day vertical date capsules
-          Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  AppColors.midnightTop,
-                  AppColors.midnightBottom,
-                ],
-              ),
-            ),
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 115),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  strings.cashflowTitle,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                DateCapsuleStrip(
-                  buckets: buckets,
-                  currencySymbol: settings.currencySymbol,
-                  isBengali: isBn,
-                ),
-                const SizedBox(height: 16),
-                Theme(
-                  data: Theme.of(context).copyWith(
-                    colorScheme: Theme.of(context).colorScheme.copyWith(
-                          onSurface: Colors.white,
-                          outline: Colors.white.withAlpha(26),
-                        ),
-                  ),
-                  child: CashflowBarChart(
-                    buckets: buckets,
-                    incomeLabel: strings.income,
-                    expenseLabel: strings.expense,
-                  ),
-                ),
+                const SizedBox(height: 115),
               ],
             ),
           ),

@@ -3,10 +3,12 @@ import 'package:flutter/services.dart';
 
 import '../core/l10n/app_strings.dart';
 import '../core/theme/app_theme.dart';
-import '../models/finance_mode.dart';
 import '../state/finance_controller.dart';
 import '../widgets/app_sidebar.dart';
+import '../widgets/ocean_glass_backdrop.dart';
 import 'analytics_screen.dart';
+import 'checklist_screen.dart';
+import 'dues_goals_screen.dart';
 import 'entry_sheet.dart';
 import 'home_screen.dart';
 import 'ledger_screen.dart';
@@ -24,60 +26,91 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends State<AppShell>
+    with SingleTickerProviderStateMixin {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  AnimationController? _tabController;
+  Animation<double>? _curvedTabAnim;
   int _tabIndex = 0;
+  int _previousTabIndex = 0;
+  double _slideDirection = 1.0;
+  int _duesGoalsSection = 0;
+
+  Animation<double> _ensureTabAnimation() {
+    var ctrl = _tabController;
+    if (ctrl == null) {
+      ctrl = AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 280),
+        value: 1.0,
+      )..addStatusListener((status) {
+          if (status == AnimationStatus.completed && mounted) {
+            if (_previousTabIndex != _tabIndex) {
+              setState(() => _previousTabIndex = _tabIndex);
+            }
+          }
+        });
+      _tabController = ctrl;
+    }
+    return _curvedTabAnim ??= CurvedAnimation(
+      parent: ctrl,
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _ensureTabAnimation();
+  }
+
+  @override
+  void dispose() {
+    _tabController?.dispose();
+    super.dispose();
+  }
 
   void _openDrawer() {
     _scaffoldKey.currentState?.openDrawer();
   }
 
-  Future<void> _openBudgetDialog(FinanceMode mode) async {
-    final strings = AppStrings(widget.controller.settings.isBengali);
-    final current = widget.controller.settings.budgetFor(mode);
-    final textCtrl = TextEditingController(
-      text: current.toStringAsFixed(0),
-    );
-
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text('${strings.editBudget} (${strings.modeLabel(mode)})'),
-        content: TextField(
-          controller: textCtrl,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: InputDecoration(
-            prefixText: '${widget.controller.settings.currencySymbol} ',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(strings.cancel),
-          ),
-          FilledButton(
-            onPressed: () {
-              final value = double.tryParse(textCtrl.text.trim());
-              if (value != null && value >= 0) {
-                widget.controller.setMonthlyBudget(mode, value);
-              }
-              Navigator.of(dialogContext).pop();
-            },
-            child: Text(strings.confirm),
-          ),
-        ],
-      ),
-    );
-    textCtrl.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
+    final tabAnim = _ensureTabAnimation();
     final strings = AppStrings(widget.controller.settings.isBengali);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final barBg = isDark ? AppColors.darkSurface : const Color(0xFFF6F7FC);
+
+    final pages = <Widget>[
+      HomeScreen(
+        controller: widget.controller,
+        onOpenLedger: () => _selectTab(1),
+        onOpenAnalytics: () => _selectTab(2),
+        onOpenChecklist: () => _selectTab(5),
+        onOpenDuesGoals: (section) => _openDuesGoals(section),
+        onOpenDrawer: _openDrawer,
+      ),
+      LedgerScreen(
+        controller: widget.controller,
+        onOpenDrawer: _openDrawer,
+      ),
+      AnalyticsScreen(
+        controller: widget.controller,
+        onOpenDrawer: _openDrawer,
+      ),
+      SettingsScreen(
+        controller: widget.controller,
+        onOpenDrawer: _openDrawer,
+      ),
+      DuesGoalsScreen(
+        controller: widget.controller,
+        onOpenDrawer: _openDrawer,
+        initialSection: _duesGoalsSection,
+      ),
+      ChecklistScreen(
+        controller: widget.controller,
+        onOpenDrawer: _openDrawer,
+      ),
+    ];
 
     return Scaffold(
       key: _scaffoldKey,
@@ -91,29 +124,68 @@ class _AppShellState extends State<AppShell> {
           controller: widget.controller,
         ),
       ),
-      body: IndexedStack(
-        index: _tabIndex,
-        children: [
-          HomeScreen(
-            controller: widget.controller,
-            onSeeAllLedger: () => _selectTab(1),
-            onOpenBudgetEditor: _openBudgetDialog,
-            onOpenDrawer: _openDrawer,
-          ),
-          LedgerScreen(
-            controller: widget.controller,
-            onOpenDrawer: _openDrawer,
-          ),
-          AnalyticsScreen(
-            controller: widget.controller,
-            onOpenDrawer: _openDrawer,
-          ),
-          SettingsScreen(
-            controller: widget.controller,
-            onEditBudget: _openBudgetDialog,
-            onOpenDrawer: _openDrawer,
-          ),
-        ],
+      body: Stack(
+        fit: StackFit.expand,
+        children: List.generate(pages.length, (i) {
+          final isCurrent = i == _tabIndex;
+          final isTransitioning =
+              _previousTabIndex != _tabIndex && tabAnim.value < 1.0;
+          final isOutgoing = isTransitioning && i == _previousTabIndex;
+          final pageChild = RepaintBoundary(child: pages[i]);
+
+          if (!isCurrent && !isOutgoing) {
+            return Offstage(
+              offstage: true,
+              child: TickerMode(
+                enabled: false,
+                child: IgnorePointer(
+                  ignoring: true,
+                  child: pageChild,
+                ),
+              ),
+            );
+          }
+
+          return TickerMode(
+            enabled: isCurrent,
+            child: IgnorePointer(
+              ignoring: !isCurrent,
+              child: AnimatedBuilder(
+                animation: tabAnim,
+                child: pageChild,
+                builder: (context, cachedChild) {
+                  final t = tabAnim.value.clamp(0.0, 1.0);
+                  final activeTransition = _previousTabIndex != _tabIndex && t < 1.0;
+                  if (!activeTransition) {
+                    return isCurrent ? cachedChild! : const SizedBox.shrink();
+                  }
+                  if (isCurrent) {
+                    return Opacity(
+                      opacity: t,
+                      child: Transform.translate(
+                        offset: Offset((1 - t) * 24 * _slideDirection, 0),
+                        child: Transform.scale(
+                          scale: 0.985 + (0.015 * t),
+                          child: cachedChild,
+                        ),
+                      ),
+                    );
+                  }
+                  return Opacity(
+                    opacity: 1 - t,
+                    child: Transform.translate(
+                      offset: Offset(-t * 16 * _slideDirection, 0),
+                      child: Transform.scale(
+                        scale: 1.0 - (0.015 * t),
+                        child: cachedChild,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          );
+        }),
       ),
       bottomNavigationBar: SafeArea(
         top: false,
@@ -125,35 +197,15 @@ class _AppShellState extends State<AppShell> {
               alignment: Alignment.bottomCenter,
               clipBehavior: Clip.none,
               children: [
-                // Frosted pill dock
-                Container(
+                // Frosted glass pill dock
+                SizedBox(
                   height: 60,
-                  decoration: BoxDecoration(
-                    color: barBg,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(
-                      color: isDark
-                          ? AppColors.darkBorder
-                          : Colors.white.withAlpha(240),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: isDark
-                            ? Colors.black.withAlpha(135)
-                            : AppColors.lavenderShadowDark.withAlpha(215),
-                        blurRadius: 24,
-                        spreadRadius: 1,
-                        offset: const Offset(0, 10),
-                      ),
-                      BoxShadow(
-                        color: AppColors.indigoGlow.withAlpha(isDark ? 30 : 20),
-                        blurRadius: 16,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
+                  child: FrostedGlassPanel(
+                    borderRadius: 24,
+                    blurSigma: 18,
+                    enableBlur: true,
+                    child: Row(
+                      children: [
                       Expanded(
                         child: _NavIconDot(
                           icon: Icons.home_rounded,
@@ -187,7 +239,8 @@ class _AppShellState extends State<AppShell> {
                           onTap: () => _selectTab(3),
                         ),
                       ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
 
@@ -215,26 +268,26 @@ class _AppShellState extends State<AppShell> {
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                             colors: [
-                              Color(0xFF6B7BFF),
-                              Color(0xFF4B56D8),
+                              AppColors.sageAqua,
+                              AppColors.slateTeal,
                             ],
                           ),
                           border: Border.all(
                             color: isDark
                                 ? AppColors.darkBg
-                                : AppColors.lavenderSheet,
+                                : AppColors.iceWhite,
                             width: 3.5,
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: AppColors.indigoGlow.withAlpha(155),
-                              blurRadius: 20,
+                              color: AppColors.slateTeal.withAlpha(145),
+                              blurRadius: 22,
                               spreadRadius: 1,
                               offset: const Offset(0, 8),
                             ),
                             BoxShadow(
-                              color: Colors.black.withAlpha(70),
-                              blurRadius: 12,
+                              color: Colors.black.withAlpha(75),
+                              blurRadius: 14,
                               offset: const Offset(0, 4),
                             ),
                           ],
@@ -257,9 +310,31 @@ class _AppShellState extends State<AppShell> {
   }
 
   void _selectTab(int index) {
-    if (_tabIndex == index) return;
+    _switchToTab(index);
+  }
+
+  void _openDuesGoals(int section) {
+    _switchToTab(4, duesGoalsSection: section);
+  }
+
+  void _switchToTab(int index, {int? duesGoalsSection}) {
     HapticFeedback.selectionClick();
-    setState(() => _tabIndex = index);
+    if (_tabIndex == index) {
+      if (duesGoalsSection != null && _duesGoalsSection != duesGoalsSection) {
+        setState(() => _duesGoalsSection = duesGoalsSection);
+      }
+      return;
+    }
+    setState(() {
+      _previousTabIndex = _tabIndex;
+      _slideDirection = index > _tabIndex ? 1.0 : -1.0;
+      _tabIndex = index;
+      if (duesGoalsSection != null) {
+        _duesGoalsSection = duesGoalsSection;
+      }
+    });
+    _ensureTabAnimation();
+    _tabController?.forward(from: 0.0);
   }
 }
 
@@ -280,7 +355,7 @@ class _NavIconDot extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final color =
-        selected ? AppColors.indigoGlow : scheme.onSurface.withAlpha(135);
+        selected ? scheme.primary : scheme.onSurface.withAlpha(135);
 
     return Tooltip(
       message: tooltip,
@@ -290,15 +365,32 @@ class _NavIconDot extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 23, color: color),
-            const SizedBox(height: 4),
             AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
-              width: selected ? 4 : 0,
-              height: selected ? 4 : 0,
-              decoration: const BoxDecoration(
-                color: AppColors.indigoGlow,
-                shape: BoxShape.circle,
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: selected
+                    ? scheme.primary.withAlpha(24)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: AnimatedScale(
+                scale: selected ? 1.1 : 1.0,
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutBack,
+                child: Icon(icon, size: 22, color: color),
+              ),
+            ),
+            const SizedBox(height: 2),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              width: selected ? 16 : 0,
+              height: selected ? 3.5 : 0,
+              decoration: BoxDecoration(
+                color: scheme.primary,
+                borderRadius: BorderRadius.circular(999),
               ),
             ),
           ],

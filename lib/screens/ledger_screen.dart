@@ -6,9 +6,10 @@ import '../core/theme/app_theme.dart';
 import '../core/utils/formatters.dart';
 import '../models/app_settings.dart';
 import '../models/category_item.dart';
-import '../models/finance_mode.dart';
 import '../models/transaction_item.dart';
 import '../state/finance_controller.dart';
+import '../widgets/notification_bell_button.dart';
+import '../widgets/ocean_glass_backdrop.dart';
 import '../widgets/taka_logo.dart';
 import 'entry_sheet.dart';
 
@@ -48,18 +49,14 @@ class _LedgerScreenState extends State<LedgerScreen> {
     final isBn = settings.isBengali;
     final strings = AppStrings(isBn);
     final mode = controller.activeMode;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final scheme = Theme.of(context).colorScheme;
-    final fgColor = isDark ? Colors.white : scheme.onSurface;
-    final mutedFg = isDark ? Colors.white.withAlpha(150) : scheme.onSurface.withAlpha(155);
-    final cardBg = isDark ? const Color(0xFF1A2142) : AppColors.lavenderTile;
-    final cardBorder = isDark ? Colors.white.withAlpha(26) : Colors.white.withAlpha(235);
 
     final allModeTx = controller.transactionsForMode();
     final totalIncome = controller.totalIncome();
     final totalExpense = controller.totalExpense();
     final totalBalance = controller.currentBalance();
     final savingsRate = controller.savingsRatePercent();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
 
     final filtered = allModeTx.where((item) {
       if (_activeTab == _LedgerTab.income &&
@@ -88,31 +85,18 @@ class _LedgerScreenState extends State<LedgerScreen> {
     final expenseCategories =
         AppCategories.forModeAndType(mode, TransactionType.expense);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? null : AppColors.lavenderSheet,
-        gradient: isDark
-            ? const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Color(0xFF0D1126),
-                  Color(0xFF151B3A),
-                ],
-              )
-            : null,
-      ),
+    return OceanGlassBackdrop(
       child: SafeArea(
         bottom: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Top Logo + Greeting + Search + Theme Toggle + Menu Row
+            // Top Logo + Greeting + Search + Bell + Menu Row
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 10, 10),
+              padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
               child: Row(
                 children: [
-                  const TakaWalletLogo(size: 40),
+                  const TakaWalletLogo(size: 38),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -125,55 +109,91 @@ class _LedgerScreenState extends State<LedgerScreen> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            color: fgColor,
+                            color: scheme.onSurface,
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         Text(
-                          'Taka Gelo Koi · ${strings.modeLabel(mode)}',
+                          '${isBn ? 'পূর্ণ লেজার' : 'Full Ledger'} · ${strings.modeLabel(mode)}',
                           style: TextStyle(
-                            color: mutedFg,
-                            fontSize: 12.5,
+                            color: scheme.primary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  IconButton(
-                    onPressed: () {
-                      setState(() {
-                        _showSearch = !_showSearch;
-                        if (!_showSearch) {
-                          _searchCtrl.clear();
-                          _query = '';
-                        }
-                      });
-                    },
-                    icon: Icon(
-                      _showSearch ? Icons.close_rounded : Icons.search_rounded,
-                      color: fgColor,
-                      size: 22,
+                  GlassIconButtonBox(
+                    child: IconButton(
+                      onPressed: () {
+                        setState(() {
+                          _showSearch = !_showSearch;
+                          if (!_showSearch) {
+                            _searchCtrl.clear();
+                            _query = '';
+                          }
+                        });
+                      },
+                      padding: const EdgeInsets.all(6),
+                      constraints: const BoxConstraints(
+                        minWidth: 38,
+                        minHeight: 38,
+                      ),
+                      icon: Icon(
+                        _showSearch ? Icons.close_rounded : Icons.search_rounded,
+                        color: scheme.onSurface,
+                        size: 20,
+                      ),
                     ),
                   ),
-                  IconButton(
-                    onPressed: () => controller.setThemeChoice(
-                      isDark ? AppThemeChoice.light : AppThemeChoice.dark,
-                    ),
-                    icon: Icon(
-                      isDark
-                          ? Icons.light_mode_outlined
-                          : Icons.dark_mode_outlined,
-                      color: fgColor,
-                      size: 22,
+                  const SizedBox(width: 8),
+                  GlassIconButtonBox(
+                    child: IconButton(
+                      onPressed: () => controller.setThemeChoice(
+                        isDark ? AppThemeChoice.light : AppThemeChoice.dark,
+                      ),
+                      padding: const EdgeInsets.all(6),
+                      constraints: const BoxConstraints(
+                        minWidth: 38,
+                        minHeight: 38,
+                      ),
+                      icon: Icon(
+                        isDark
+                            ? Icons.light_mode_outlined
+                            : Icons.dark_mode_outlined,
+                        color: scheme.onSurface,
+                        size: 20,
+                      ),
                     ),
                   ),
-                  IconButton(
-                    onPressed: widget.onOpenDrawer,
-                    icon: Icon(
-                      Icons.menu_rounded,
-                      color: fgColor,
-                      size: 24,
+                  const SizedBox(width: 8),
+                  GlassIconButtonBox(
+                    child: NotificationBellButton(
+                      count: controller.triggeredAlerts(mode).length,
+                      iconColor: scheme.onSurface,
+                      tooltip: strings.alertsTitle,
+                      onPressed: () => showAlertsSheet(
+                        context,
+                        controller: controller,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  GlassIconButtonBox(
+                    child: IconButton(
+                      onPressed: widget.onOpenDrawer,
+                      padding: const EdgeInsets.all(6),
+                      constraints: const BoxConstraints(
+                        minWidth: 38,
+                        minHeight: 38,
+                      ),
+                      icon: Icon(
+                        Icons.menu_rounded,
+                        color: scheme.onSurface,
+                        size: 22,
+                      ),
                     ),
                   ),
                 ],
@@ -186,79 +206,48 @@ class _LedgerScreenState extends State<LedgerScreen> {
                 child: TextField(
                   controller: _searchCtrl,
                   autofocus: true,
-                  style: TextStyle(color: fgColor, fontSize: 13.5),
+                  style: TextStyle(color: scheme.onSurface, fontSize: 13.5),
                   onChanged: (value) => setState(() => _query = value.trim()),
                   decoration: InputDecoration(
                     hintText: strings.searchHint,
-                    hintStyle: TextStyle(color: mutedFg),
+                    hintStyle: TextStyle(color: scheme.onSurface.withAlpha(135)),
                     fillColor: isDark
                         ? Colors.white.withAlpha(18)
-                        : AppColors.lavenderTile,
+                        : Colors.white.withAlpha(190),
                     prefixIcon: Icon(
                       Icons.search_rounded,
-                      color: mutedFg,
+                      color: scheme.onSurface.withAlpha(170),
                       size: 19,
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
                       borderSide: BorderSide(
                         color: isDark
-                            ? Colors.white.withAlpha(28)
-                            : AppColors.lightBorder,
+                            ? Colors.white.withAlpha(32)
+                            : Colors.white.withAlpha(235),
                       ),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide:
-                          const BorderSide(color: AppColors.indigoGlow),
+                      borderSide: BorderSide(color: scheme.primary),
                     ),
                   ),
                 ),
               ),
 
-            // Total Balance Card with extra shadows
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: cardBg,
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: cardBorder),
-                  boxShadow: isDark
-                      ? [
-                          BoxShadow(
-                            color: Colors.black.withAlpha(115),
-                            blurRadius: 22,
-                            offset: const Offset(0, 10),
-                          ),
-                          BoxShadow(
-                            color: AppColors.indigoGlow.withAlpha(28),
-                            blurRadius: 16,
-                            offset: const Offset(0, 4),
-                          ),
-                        ]
-                      : [
-                          const BoxShadow(
-                            color: AppColors.lavenderShadowLight,
-                            blurRadius: 14,
-                            offset: Offset(-5, -5),
-                          ),
-                          BoxShadow(
-                            color: AppColors.lavenderShadowDark.withAlpha(205),
-                            blurRadius: 22,
-                            spreadRadius: 1,
-                            offset: const Offset(6, 10),
-                          ),
-                        ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+            // Total Balance Frosted Ocean-Teal Glass Card
+            FrostedGlassPanel(
+              useDarkHeroTint: true,
+              borderRadius: 24,
+              margin: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                     Text(
                       isBn ? 'মোট ব্যালেন্স' : 'Total Balance',
                       style: TextStyle(
-                        color: mutedFg,
+                        color: Colors.white.withAlpha(170),
                         fontSize: 14,
                       ),
                     ),
@@ -268,12 +257,12 @@ class _LedgerScreenState extends State<LedgerScreen> {
                         totalBalance,
                         symbol: settings.currencySymbol,
                       ),
-                      style: TextStyle(
-                        color: fgColor,
+                      style: const TextStyle(
+                        color: Colors.white,
                         fontSize: 32,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.6,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                        fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -285,24 +274,15 @@ class _LedgerScreenState extends State<LedgerScreen> {
                         vertical: 9,
                       ),
                       decoration: BoxDecoration(
-                        color: isDark
-                            ? Colors.black.withAlpha(65)
-                            : AppColors.lightSurfaceElevated,
+                        color: Colors.black.withAlpha(55),
                         borderRadius: BorderRadius.circular(12),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withAlpha(isDark ? 65 : 14),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
                       ),
                       child: Row(
                         children: [
                           Text(
                             '${strings.income} ',
                             style: TextStyle(
-                              color: mutedFg,
+                              color: Colors.white.withAlpha(155),
                               fontSize: 12.5,
                             ),
                           ),
@@ -312,12 +292,18 @@ class _LedgerScreenState extends State<LedgerScreen> {
                               symbol: settings.currencySymbol,
                             ),
                             style: TextStyle(
-                              color: isDark
-                                  ? const Color(0xFF34D399)
-                                  : AppColors.income,
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                              fontFeatures: const [FontFeature.tabularFigures()],
+                              color: AppColors.incomeOnDark,
+                              fontSize: totalIncome > totalExpense
+                                  ? 15
+                                  : (totalExpense > totalIncome ? 13 : 13.5),
+                              fontWeight: totalIncome > totalExpense
+                                  ? FontWeight.w900
+                                  : (totalExpense > totalIncome
+                                      ? FontWeight.w500
+                                      : FontWeight.w700),
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                           const SizedBox(width: 6),
@@ -327,15 +313,13 @@ class _LedgerScreenState extends State<LedgerScreen> {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.income.withAlpha(38),
+                              color: AppColors.incomeOnDark.withAlpha(38),
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
                               '${savingsRate >= 0 ? '+' : ''}${savingsRate.toStringAsFixed(0)}%',
-                              style: TextStyle(
-                                color: isDark
-                                    ? const Color(0xFF6EE7B7)
-                                    : AppColors.income,
+                              style: const TextStyle(
+                                color: AppColors.incomeOnDark,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -345,7 +329,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                           Text(
                             '${isBn ? 'ব্যয়' : 'Expenses'} ',
                             style: TextStyle(
-                              color: mutedFg,
+                              color: Colors.white.withAlpha(155),
                               fontSize: 12.5,
                             ),
                           ),
@@ -355,12 +339,18 @@ class _LedgerScreenState extends State<LedgerScreen> {
                               symbol: settings.currencySymbol,
                             ),
                             style: TextStyle(
-                              color: isDark
-                                  ? const Color(0xFFFCA5A5)
-                                  : AppColors.expense,
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                              fontFeatures: const [FontFeature.tabularFigures()],
+                              color: AppColors.blushPink,
+                              fontSize: totalExpense > totalIncome
+                                  ? 15
+                                  : (totalIncome > totalExpense ? 13 : 13.5),
+                              fontWeight: totalExpense > totalIncome
+                                  ? FontWeight.w900
+                                  : (totalIncome > totalExpense
+                                      ? FontWeight.w500
+                                      : FontWeight.w700),
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                         ],
@@ -407,13 +397,13 @@ class _LedgerScreenState extends State<LedgerScreen> {
                         ),
                       ],
                     ),
-                  ],
-                ),
+                ],
               ),
             ),
+            const SizedBox(height: 8),
 
             if (_activeTab == _LedgerTab.categories) ...[
-              const SizedBox(height: 10),
+              const SizedBox(height: 6),
               SizedBox(
                 height: 36,
                 child: ListView.separated(
@@ -442,13 +432,13 @@ class _LedgerScreenState extends State<LedgerScreen> {
 
             // Transactions Section Header
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
               child: Row(
                 children: [
                   Text(
                     isBn ? 'লেনদেন তালিকা' : 'Transactions',
                     style: TextStyle(
-                      color: fgColor,
+                      color: scheme.onSurface,
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                     ),
@@ -460,21 +450,13 @@ class _LedgerScreenState extends State<LedgerScreen> {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: cardBg,
+                      color: scheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: cardBorder),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withAlpha(isDark ? 65 : 18),
-                          blurRadius: 8,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
                     ),
                     child: Text(
                       '${filtered.length} ${isBn ? 'টি' : 'items'}',
                       style: TextStyle(
-                        color: mutedFg,
+                        color: scheme.onSurface.withAlpha(185),
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
                       ),
@@ -486,12 +468,20 @@ class _LedgerScreenState extends State<LedgerScreen> {
 
             // Transactions List
             Expanded(
-              child: filtered.isEmpty
-                  ? Center(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                child: KeyedSubtree(
+                  key: ValueKey(
+                    '${_activeTab.name}_${_selectedCategoryId ?? 'all'}',
+                  ),
+                  child: filtered.isEmpty
+                      ? Center(
                       child: Text(
                         strings.noTransactionsTitle,
                         style: TextStyle(
-                          color: mutedFg,
+                          color: scheme.onSurface.withAlpha(155),
                           fontSize: 14,
                         ),
                       ),
@@ -500,9 +490,11 @@ class _LedgerScreenState extends State<LedgerScreen> {
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
                       itemCount: filtered.length,
                       separatorBuilder: (_, __) => Divider(
+                        height: 12,
+                        thickness: 1.2,
                         color: isDark
-                            ? Colors.white.withAlpha(16)
-                            : AppColors.lightBorder,
+                            ? Colors.white.withAlpha(42)
+                            : AppColors.midnightTop.withAlpha(46),
                       ),
                       itemBuilder: (context, index) {
                         final item = filtered[index];
@@ -512,6 +504,13 @@ class _LedgerScreenState extends State<LedgerScreen> {
                           item.type,
                         );
                         final isExpense = item.type == TransactionType.expense;
+                        final amountColor = isExpense
+                            ? (isDark
+                                ? AppColors.expenseOnDark
+                                : AppColors.expense)
+                            : (isDark
+                                ? AppColors.incomeOnDark
+                                : AppColors.income);
 
                         return Dismissible(
                           key: ValueKey('ledger_${item.id}'),
@@ -537,7 +536,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                                   content: Text(strings.entryDeleted),
                                   action: SnackBarAction(
                                     label: strings.undo,
-                                    textColor: AppColors.indigoLight,
+                                    textColor: scheme.primary,
                                     onPressed: () =>
                                         controller.addTransaction(item),
                                   ),
@@ -563,23 +562,18 @@ class _LedgerScreenState extends State<LedgerScreen> {
                                     height: 40,
                                     decoration: BoxDecoration(
                                       color: isDark
-                                          ? Colors.white.withAlpha(16)
-                                          : cat.color.withAlpha(28),
+                                          ? AppColors.darkSurfaceElevated
+                                          : AppColors.lightSurface,
                                       borderRadius: BorderRadius.circular(12),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black
-                                              .withAlpha(isDark ? 55 : 16),
-                                          blurRadius: 8,
-                                          offset: const Offset(0, 3),
-                                        ),
-                                      ],
+                                      border: Border.all(
+                                        color: isDark
+                                            ? AppColors.darkBorder
+                                            : AppColors.paleMist,
+                                      ),
                                     ),
                                     child: Icon(
                                       cat.icon,
-                                      color: isDark
-                                          ? Colors.white.withAlpha(220)
-                                          : cat.color,
+                                      color: scheme.primary,
                                       size: 19,
                                     ),
                                   ),
@@ -594,7 +588,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
-                                            color: fgColor,
+                                            color: scheme.onSurface,
                                             fontSize: 14,
                                             fontWeight: FontWeight.w600,
                                           ),
@@ -605,7 +599,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
-                                            color: mutedFg,
+                                            color: scheme.onSurface
+                                                .withAlpha(145),
                                             fontSize: 11.5,
                                           ),
                                         ),
@@ -621,13 +616,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                                       isExpense: isExpense,
                                     ),
                                     style: TextStyle(
-                                      color: isExpense
-                                          ? (isDark
-                                              ? Colors.white.withAlpha(235)
-                                              : AppColors.expense)
-                                          : (isDark
-                                              ? const Color(0xFF34D399)
-                                              : AppColors.income),
+                                      color: amountColor,
                                       fontSize: 14,
                                       fontWeight: FontWeight.w700,
                                       fontFeatures: const [
@@ -642,6 +631,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
                         );
                       },
                     ),
+                ),
+              ),
             ),
           ],
         ),
@@ -663,34 +654,19 @@ class _CardFilterTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final scheme = Theme.of(context).colorScheme;
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: selected ? AppColors.indigoGlow : Colors.transparent,
+          color: selected ? AppColors.sageAqua : Colors.transparent,
           borderRadius: BorderRadius.circular(999),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: AppColors.indigoGlow.withAlpha(95),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
-                  ),
-                ]
-              : null,
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: selected
-                ? Colors.white
-                : (isDark
-                    ? Colors.white.withAlpha(155)
-                    : scheme.onSurface.withAlpha(165)),
+            color: selected ? AppColors.lightText : Colors.white.withAlpha(165),
             fontSize: 12,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           ),

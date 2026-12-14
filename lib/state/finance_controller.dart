@@ -2,12 +2,18 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import '../core/utils/formatters.dart';
 import '../data/local_storage_service.dart';
 import '../data/sample_data.dart';
 import '../models/app_settings.dart';
 import '../models/category_item.dart';
+import '../models/checklist_item.dart';
+import '../models/due_item.dart';
+import '../models/finance_alert.dart';
 import '../models/finance_mode.dart';
+import '../models/savings_goal.dart';
 import '../models/transaction_item.dart';
+import '../services/auth_service.dart';
 
 enum TimePeriodFilter {
   today,
@@ -48,11 +54,17 @@ class DailyCashflowBucket {
 }
 
 class FinanceController extends ChangeNotifier {
-  FinanceController(this._storage);
+  FinanceController(this._storage, {AuthService? authService})
+      : _auth = authService ?? LocalAuthService();
 
   final LocalStorageService _storage;
+  final AuthService _auth;
 
   List<TransactionItem> _transactions = [];
+  List<DueItem> _dues = [];
+  List<SavingsGoal> _goals = [];
+  List<ChecklistItem> _checklist = [];
+  final Set<String> _dismissedAlertIds = {};
   AppSettings _settings = const AppSettings();
   TimePeriodFilter _periodFilter = TimePeriodFilter.month;
   BusinessFilter _businessFilter = BusinessFilter.all;
@@ -64,6 +76,9 @@ class FinanceController extends ChangeNotifier {
   TimePeriodFilter get periodFilter => _periodFilter;
   BusinessFilter get businessFilter => _businessFilter;
   List<TransactionItem> get allTransactions => List.unmodifiable(_transactions);
+  List<DueItem> get allDues => List.unmodifiable(_dues);
+  List<SavingsGoal> get allGoals => List.unmodifiable(_goals);
+  List<ChecklistItem> get allChecklistItems => List.unmodifiable(_checklist);
 
   ThemeMode get themeMode {
     switch (_settings.themeChoice) {
@@ -79,11 +94,41 @@ class FinanceController extends ChangeNotifier {
   Future<void> init() async {
     _settings = _storage.loadSettings();
     _transactions = _storage.loadTransactions();
+    _dues = _storage.loadDues();
+    _goals = _storage.loadGoals();
+    _checklist = _storage.loadChecklist();
 
     if (!_storage.isSeeded && _transactions.isEmpty) {
       _transactions = SampleData.buildInitial(isBengali: _settings.isBengali);
       await _storage.saveTransactions(_transactions);
       await _storage.markSeeded();
+    }
+
+    if (!_storage.isDuesGoalsSeeded && _dues.isEmpty && _goals.isEmpty) {
+      _dues = SampleData.buildInitialDues(isBengali: _settings.isBengali);
+      _goals = SampleData.buildInitialGoals(isBengali: _settings.isBengali);
+      await _storage.saveDues(_dues);
+      await _storage.saveGoals(_goals);
+      await _storage.markDuesGoalsSeeded();
+    }
+
+    if (!_storage.isChecklistSeeded && _checklist.isEmpty) {
+      _checklist =
+          SampleData.buildInitialChecklist(isBengali: _settings.isBengali);
+      await _storage.saveChecklist(_checklist);
+      await _storage.markChecklistSeeded();
+    }
+
+    final currentAuth = _auth.currentUser();
+    if (_settings.isSignedIn && currentAuth != null) {
+      _settings = _settings.copyWith(
+        userName: currentAuth.displayName,
+        userEmail: currentAuth.email,
+      );
+    } else if (!_settings.isSignedIn && currentAuth != null) {
+      await _auth.signOut();
+    } else if (_auth is FirebaseAuthService && currentAuth == null) {
+      _settings = _settings.copyWith(isSignedIn: false);
     }
 
     _initialized = true;
@@ -302,6 +347,189 @@ class FinanceController extends ChangeNotifier {
     return total / (uniqueDays > 0 ? uniqueDays : 1);
   }
 
+  // ---------------- DUES & SAVINGS GOALS ----------------
+
+  List<DueItem> duesForMode([FinanceMode? mode]) {
+    final targetMode = mode ?? activeMode;
+    return _dues.where((d) => d.mode == targetMode).toList();
+  }
+
+  double totalReceivable([FinanceMode? mode]) {
+    return duesForMode(mode)
+        .where((d) => !d.isSettled && d.type == DueType.receivable)
+        .fold(0.0, (sum, d) => sum + d.amount);
+  }
+
+  double totalPayable([FinanceMode? mode]) {
+    return duesForMode(mode)
+        .where((d) => !d.isSettled && d.type == DueType.payable)
+        .fold(0.0, (sum, d) => sum + d.amount);
+  }
+
+  int openDuesCount([FinanceMode? mode]) {
+    return duesForMode(mode).where((d) => !d.isSettled).length;
+  }
+
+  List<SavingsGoal> goalsForMode([FinanceMode? mode]) {
+    final targetMode = mode ?? activeMode;
+    return _goals.where((g) => g.mode == targetMode).toList();
+  }
+
+  double totalGoalSaved([FinanceMode? mode]) {
+    return goalsForMode(mode).fold(0.0, (sum, g) => sum + g.savedAmount);
+  }
+
+  double totalGoalTarget([FinanceMode? mode]) {
+    return goalsForMode(mode).fold(0.0, (sum, g) => sum + g.targetAmount);
+  }
+
+  // ---------------- CHECKLIST ----------------
+
+  List<ChecklistItem> checklistForMode([FinanceMode? mode]) {
+    final targetMode = mode ?? activeMode;
+    return _checklist.where((c) => c.mode == targetMode).toList();
+  }
+
+  int pendingChecklistCount([FinanceMode? mode]) {
+    return checklistForMode(mode).where((c) => !c.isChecked).length;
+  }
+
+  double totalChecklistEstimated([FinanceMode? mode]) {
+    return checklistForMode(mode)
+        .fold(0.0, (sum, c) => sum + (c.estimatedAmount ?? 0));
+  }
+
+  double remainingChecklistEstimated([FinanceMode? mode]) {
+    return checklistForMode(mode)
+        .where((c) => !c.isChecked)
+        .fold(0.0, (sum, c) => sum + (c.estimatedAmount ?? 0));
+  }
+
+  Future<void> addChecklistItem(ChecklistItem item) async {
+    _checklist = [item, ..._checklist]
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    notifyListeners();
+    await _storage.saveChecklist(_checklist);
+  }
+
+  Future<void> toggleChecklistItem(String id) async {
+    final index = _checklist.indexWhere((c) => c.id == id);
+    if (index == -1) return;
+    final current = _checklist[index];
+    _checklist = List<ChecklistItem>.from(_checklist)
+      ..[index] = current.copyWith(isChecked: !current.isChecked);
+    notifyListeners();
+    await _storage.saveChecklist(_checklist);
+  }
+
+  Future<void> deleteChecklistItem(String id) async {
+    _checklist = _checklist.where((c) => c.id != id).toList();
+    notifyListeners();
+    await _storage.saveChecklist(_checklist);
+  }
+
+  Future<void> clearCompletedChecklist([FinanceMode? mode]) async {
+    final targetMode = mode ?? activeMode;
+    _checklist = _checklist
+        .where((c) => c.mode != targetMode || !c.isChecked)
+        .toList();
+    notifyListeners();
+    await _storage.saveChecklist(_checklist);
+  }
+
+  // ---------------- ALERTS ----------------
+
+  int? daysUntilDue(DueItem due) {
+    final target = due.dueDate;
+    if (target == null) return null;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final dueDay = DateTime(target.year, target.month, target.day);
+    return dueDay.difference(today).inDays;
+  }
+
+  List<DueItem> upcomingPayableDues([FinanceMode? mode, int withinDays = 3]) {
+    final items = duesForMode(mode).where((due) {
+      if (due.isSettled || due.type != DueType.payable) return false;
+      final days = daysUntilDue(due);
+      return days != null && days <= withinDays;
+    }).toList();
+    items.sort((a, b) => a.dueDate!.compareTo(b.dueDate!));
+    return items;
+  }
+
+  bool isLowBalance([FinanceMode? mode]) {
+    final targetMode = mode ?? activeMode;
+    final threshold = _settings.lowBalanceThreshold;
+    if (threshold <= 0) return false;
+    final hasTransactions = _transactions.any((t) => t.mode == targetMode);
+    if (!hasTransactions) return false;
+    return currentBalance(targetMode) <= threshold;
+  }
+
+  List<FinanceAlert> triggeredAlerts([FinanceMode? mode]) {
+    final targetMode = mode ?? activeMode;
+    final isBn = _settings.isBengali;
+    final symbol = _settings.currencySymbol;
+    final alerts = <FinanceAlert>[];
+
+    for (final due in upcomingPayableDues(targetMode)) {
+      final days = daysUntilDue(due)!;
+      final isOverdue = days < 0;
+      final id = 'alert_due_${due.id}';
+
+      final amountText = AppFormatters.formatCurrency(due.amount, symbol: symbol);
+      final timingText = isOverdue
+          ? (isBn
+              ? '${days.abs()} দিন পার হয়েছে'
+              : 'Overdue by ${days.abs()}d')
+          : days == 0
+              ? (isBn ? 'আজ পরিশোধের তারিখ' : 'Due today')
+              : (isBn ? '$days দিনের মধ্যে বাকি' : 'Due in ${days}d');
+
+      alerts.add(
+        FinanceAlert(
+          id: id,
+          kind: isOverdue
+              ? FinanceAlertKind.overduePayable
+              : FinanceAlertKind.upcomingPayable,
+          title: '${due.personName} · $amountText',
+          subtitle: timingText,
+          dueItem: due,
+          daysRemaining: days,
+        ),
+      );
+    }
+
+    if (isLowBalance(targetMode)) {
+      final id = 'alert_low_balance_${targetMode.key}';
+      final bal = currentBalance(targetMode);
+      final balText = AppFormatters.formatCurrency(bal, symbol: symbol);
+      final limitText = AppFormatters.formatCurrency(
+        _settings.lowBalanceThreshold,
+        symbol: symbol,
+      );
+      alerts.add(
+        FinanceAlert(
+          id: id,
+          kind: FinanceAlertKind.lowBalance,
+          title: isBn ? 'ব্যালেন্স কম সতর্কতা' : 'Low Balance Alert',
+          subtitle: isBn
+              ? 'বর্তমান ব্যালেন্স $balText ($limitText এর নিচে)'
+              : 'Balance $balText (below $limitText)',
+        ),
+      );
+    }
+
+    return alerts;
+  }
+
+  List<FinanceAlert> activeAlerts([FinanceMode? mode]) {
+    return triggeredAlerts(mode)
+        .where((a) => !_dismissedAlertIds.contains(a.id))
+        .toList();
+  }
+
   // ---------------- MUTATIONS ----------------
 
   Future<void> setActiveMode(FinanceMode mode) async {
@@ -348,6 +576,111 @@ class FinanceController extends ChangeNotifier {
     await _storage.saveTransactions(_transactions);
   }
 
+  Future<void> addDue(DueItem due) async {
+    _dues = [due, ..._dues]
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    notifyListeners();
+    await _storage.saveDues(_dues);
+  }
+
+  Future<void> updateDue(DueItem updated) async {
+    _dues = _dues
+        .map((item) => item.id == updated.id ? updated : item)
+        .toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    notifyListeners();
+    await _storage.saveDues(_dues);
+  }
+
+  Future<void> deleteDue(String id) async {
+    _dues = _dues.where((item) => item.id != id).toList();
+    notifyListeners();
+    await _storage.saveDues(_dues);
+  }
+
+  Future<void> settleDue(
+    String id, {
+    bool recordTransaction = true,
+    PaymentMethod paymentMethod = PaymentMethod.cash,
+  }) async {
+    final index = _dues.indexWhere((d) => d.id == id);
+    if (index == -1) return;
+    final due = _dues[index];
+    if (due.isSettled) return;
+
+    final now = DateTime.now();
+    _dues = List<DueItem>.from(_dues)
+      ..[index] = due.copyWith(isSettled: true, settledAt: now);
+
+    if (recordTransaction) {
+      final isReceivable = due.type == DueType.receivable;
+      final txType =
+          isReceivable ? TransactionType.income : TransactionType.expense;
+      final categoryId = switch (due.mode) {
+        FinanceMode.daily =>
+          isReceivable ? 'daily_other_in' : 'daily_other_out',
+        FinanceMode.business =>
+          isReceivable ? 'biz_customer_pay' : 'biz_operating',
+        FinanceMode.study =>
+          isReceivable ? 'study_pocket_in' : 'study_pocket_out',
+      };
+      final titlePrefix = _settings.isBengali
+          ? (isReceivable ? 'পাওনা আদায়' : 'দেনা পরিশোধ')
+          : (isReceivable ? 'Due received' : 'Due paid');
+      final tx = TransactionItem(
+        id: 'tx_due_${now.microsecondsSinceEpoch}',
+        mode: due.mode,
+        type: txType,
+        title: '$titlePrefix: ${due.personName}',
+        amount: due.amount,
+        categoryId: categoryId,
+        paymentMethod: paymentMethod,
+        date: now,
+        counterparty: due.personName,
+        note: due.note,
+      );
+      _transactions = [tx, ..._transactions]
+        ..sort((a, b) => b.date.compareTo(a.date));
+      await _storage.saveTransactions(_transactions);
+    }
+
+    notifyListeners();
+    await _storage.saveDues(_dues);
+  }
+
+  Future<void> addGoal(SavingsGoal goal) async {
+    _goals = [goal, ..._goals]
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    notifyListeners();
+    await _storage.saveGoals(_goals);
+  }
+
+  Future<void> updateGoal(SavingsGoal updated) async {
+    _goals = _goals
+        .map((item) => item.id == updated.id ? updated : item)
+        .toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    notifyListeners();
+    await _storage.saveGoals(_goals);
+  }
+
+  Future<void> deleteGoal(String id) async {
+    _goals = _goals.where((item) => item.id != id).toList();
+    notifyListeners();
+    await _storage.saveGoals(_goals);
+  }
+
+  Future<void> depositToGoal(String id, double amount) async {
+    if (amount <= 0) return;
+    final index = _goals.indexWhere((g) => g.id == id);
+    if (index == -1) return;
+    final goal = _goals[index];
+    _goals = List<SavingsGoal>.from(_goals)
+      ..[index] = goal.copyWith(savedAmount: goal.savedAmount + amount);
+    notifyListeners();
+    await _storage.saveGoals(_goals);
+  }
+
   Future<void> setLanguage(AppLanguage language) async {
     _settings = _settings.copyWith(language: language);
     notifyListeners();
@@ -374,6 +707,111 @@ class FinanceController extends ChangeNotifier {
     await _storage.saveSettings(_settings);
   }
 
+  Future<void> completeAuth({
+    String? name,
+    String? email,
+    bool rememberMe = true,
+  }) async {
+    final trimmedName = name?.trim();
+    final trimmedEmail = email?.trim();
+    _settings = _settings.copyWith(
+      userName: (trimmedName != null && trimmedName.isNotEmpty)
+          ? trimmedName
+          : _settings.userName,
+      userEmail: (trimmedEmail != null && trimmedEmail.isNotEmpty)
+          ? trimmedEmail
+          : _settings.userEmail,
+      isSignedIn: true,
+    );
+    notifyListeners();
+    await _storage.saveSettings(
+      rememberMe ? _settings : _settings.copyWith(isSignedIn: false),
+    );
+  }
+
+  Future<void> signUpWithEmail({
+    required String name,
+    required String email,
+    required String password,
+    bool rememberMe = true,
+  }) async {
+    final account = await _auth.signUpWithEmail(
+      name: name,
+      email: email,
+      password: password,
+    );
+    await completeAuth(
+      name: account.displayName,
+      email: account.email,
+      rememberMe: rememberMe,
+    );
+  }
+
+  Future<void> signInWithEmail({
+    required String email,
+    required String password,
+    bool rememberMe = true,
+  }) async {
+    final account = await _auth.signInWithEmail(
+      email: email,
+      password: password,
+    );
+    await completeAuth(
+      name: account.displayName,
+      email: account.email,
+      rememberMe: rememberMe,
+    );
+  }
+
+  Future<void> sendPasswordReset(String email) {
+    return _auth.sendPasswordReset(email);
+  }
+
+  Future<void> signInWithGoogle({bool rememberMe = true}) async {
+    final account = await _auth.signInWithGoogle();
+    await completeAuth(
+      name: account.displayName,
+      email: account.email,
+      rememberMe: rememberMe,
+    );
+  }
+
+  Future<void> signInAsGuest({bool rememberMe = true}) async {
+    final account = await _auth.signInAsGuest();
+    await completeAuth(
+      name: account.displayName,
+      email: account.email,
+      rememberMe: rememberMe,
+    );
+  }
+
+  Future<void> signOut() async {
+    await _auth.signOut();
+    _settings = _settings.copyWith(isSignedIn: false);
+    notifyListeners();
+    await _storage.saveSettings(_settings);
+  }
+
+  Future<void> deleteAccount() async {
+    await _auth.deleteAccount();
+    _transactions = [];
+    _dues = [];
+    _goals = [];
+    _checklist = [];
+    _dismissedAlertIds.clear();
+    _settings = _settings.copyWith(
+      isSignedIn: false,
+      userName: 'Guest User',
+      userEmail: '',
+    );
+    notifyListeners();
+    await _storage.saveTransactions(_transactions);
+    await _storage.saveDues(_dues);
+    await _storage.saveGoals(_goals);
+    await _storage.saveChecklist(_checklist);
+    await _storage.saveSettings(_settings);
+  }
+
   Future<void> setMonthlyBudget(FinanceMode mode, double amount) async {
     final updated = Map<FinanceMode, double>.from(_settings.monthlyBudgets);
     updated[mode] = amount.clamp(0, 100000000);
@@ -382,18 +820,50 @@ class FinanceController extends ChangeNotifier {
     await _storage.saveSettings(_settings);
   }
 
+  Future<void> setLowBalanceThreshold(double threshold) async {
+    final clamped = threshold.clamp(0.0, 100000000.0);
+    _settings = _settings.copyWith(lowBalanceThreshold: clamped);
+    _dismissedAlertIds
+        .removeWhere((id) => id.startsWith('alert_low_balance_'));
+    notifyListeners();
+    await _storage.saveSettings(_settings);
+  }
+
+  void dismissAlert(String alertId) {
+    if (_dismissedAlertIds.add(alertId)) {
+      notifyListeners();
+    }
+  }
+
   Future<void> loadDemoData() async {
     _transactions = SampleData.buildInitial(isBengali: _settings.isBengali);
+    _dues = SampleData.buildInitialDues(isBengali: _settings.isBengali);
+    _goals = SampleData.buildInitialGoals(isBengali: _settings.isBengali);
+    _checklist =
+        SampleData.buildInitialChecklist(isBengali: _settings.isBengali);
     await _storage.markSeeded();
+    await _storage.markDuesGoalsSeeded();
+    await _storage.markChecklistSeeded();
     notifyListeners();
     await _storage.saveTransactions(_transactions);
+    await _storage.saveDues(_dues);
+    await _storage.saveGoals(_goals);
+    await _storage.saveChecklist(_checklist);
   }
 
   Future<void> clearAllData() async {
     _transactions = [];
+    _dues = [];
+    _goals = [];
+    _checklist = [];
     await _storage.markSeeded();
+    await _storage.markDuesGoalsSeeded();
+    await _storage.markChecklistSeeded();
     notifyListeners();
     await _storage.saveTransactions(_transactions);
+    await _storage.saveDues(_dues);
+    await _storage.saveGoals(_goals);
+    await _storage.saveChecklist(_checklist);
   }
 
   String exportAsJson() {
@@ -402,6 +872,9 @@ class FinanceController extends ChangeNotifier {
       'exportedAt': DateTime.now().toIso8601String(),
       'settings': _settings.toJson(),
       'transactions': _transactions.map((e) => e.toJson()).toList(),
+      'dues': _dues.map((e) => e.toJson()).toList(),
+      'goals': _goals.map((e) => e.toJson()).toList(),
+      'checklist': _checklist.map((e) => e.toJson()).toList(),
     });
   }
 

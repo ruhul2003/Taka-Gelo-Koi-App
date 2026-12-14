@@ -3,8 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../core/theme/app_theme.dart';
 
-/// Soft raised rounded card with the metric icon + value inside the card
-/// and its descriptive label below the card.
+/// Soft raised rounded-square tile with its value displayed inside the box
+/// and its label underneath.
 class NeumorphicTile extends StatelessWidget {
   const NeumorphicTile({
     super.key,
@@ -12,6 +12,9 @@ class NeumorphicTile extends StatelessWidget {
     required this.iconColor,
     required this.title,
     required this.subtitle,
+    this.allowMultilineValue = false,
+    this.emphasize = false,
+    this.subdued = false,
     this.onTap,
     this.selected = false,
   });
@@ -20,6 +23,9 @@ class NeumorphicTile extends StatelessWidget {
   final Color iconColor;
   final String title;
   final String subtitle;
+  final bool allowMultilineValue;
+  final bool emphasize;
+  final bool subdued;
   final VoidCallback? onTap;
   final bool selected;
 
@@ -27,8 +33,6 @@ class NeumorphicTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final scheme = Theme.of(context).colorScheme;
-
-    final tileBg = isDark ? AppColors.darkSurface : AppColors.lavenderTile;
 
     return GestureDetector(
       onTap: onTap == null
@@ -43,47 +47,60 @@ class NeumorphicTile extends StatelessWidget {
           AnimatedContainer(
             duration: const Duration(milliseconds: 180),
             width: double.infinity,
-            height: 86,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+            height: 82,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
             decoration: BoxDecoration(
-              color: tileBg,
-              borderRadius: BorderRadius.circular(22),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: isDark
+                    ? [
+                        Colors.white.withAlpha(22),
+                        Colors.white.withAlpha(9),
+                      ]
+                    : [
+                        Colors.white.withAlpha(218),
+                        Colors.white.withAlpha(155),
+                      ],
+              ),
+              borderRadius: BorderRadius.circular(20),
               border: Border.all(
                 color: selected
-                    ? AppColors.indigoGlow
+                    ? scheme.primary
                     : (isDark
-                        ? AppColors.darkBorder
-                        : Colors.white.withAlpha(230)),
-                width: selected ? 1.8 : 1.0,
+                        ? Colors.white.withAlpha(34)
+                        : Colors.white.withAlpha(235)),
+                width: selected ? 1.8 : 1.05,
               ),
               boxShadow: isDark
                   ? [
                       BoxShadow(
-                        color: Colors.black.withAlpha(110),
+                        color: Colors.black.withAlpha(115),
                         blurRadius: 20,
+                        spreadRadius: 0.5,
                         offset: const Offset(0, 9),
                       ),
                       BoxShadow(
                         color: selected
-                            ? AppColors.indigoGlow.withAlpha(85)
-                            : AppColors.indigoGlow.withAlpha(20),
+                            ? scheme.primary.withAlpha(85)
+                            : AppColors.sageAqua.withAlpha(22),
                         blurRadius: 14,
                         offset: const Offset(0, 4),
                       ),
                     ]
                   : [
-                      const BoxShadow(
-                        color: AppColors.lavenderShadowLight,
+                      BoxShadow(
+                        color: Colors.white.withAlpha(200),
                         blurRadius: 12,
-                        offset: Offset(-5, -5),
+                        offset: const Offset(-4, -4),
                       ),
                       BoxShadow(
                         color: selected
-                            ? AppColors.indigoGlow.withAlpha(75)
-                            : AppColors.lavenderShadowDark.withAlpha(210),
+                            ? scheme.primary.withAlpha(75)
+                            : AppColors.midnightTop.withAlpha(38),
                         blurRadius: 20,
-                        spreadRadius: 1,
-                        offset: const Offset(6, 9),
+                        spreadRadius: 0.5,
+                        offset: const Offset(5, 9),
                       ),
                     ],
             ),
@@ -91,8 +108,8 @@ class NeumorphicTile extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Container(
-                  width: 34,
-                  height: 34,
+                  width: 28,
+                  height: 28,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
@@ -102,36 +119,54 @@ class NeumorphicTile extends StatelessWidget {
                         iconColor.withAlpha(18),
                       ],
                     ),
-                    borderRadius: BorderRadius.circular(11),
+                    borderRadius: BorderRadius.circular(10),
                     boxShadow: [
                       BoxShadow(
-                        color: iconColor.withAlpha(38),
+                        color: iconColor.withAlpha(40),
                         blurRadius: 8,
                         offset: const Offset(0, 3),
                       ),
                     ],
                   ),
-                  child: Icon(icon, color: iconColor, size: 18),
+                  child: Icon(icon, color: iconColor, size: 16),
                 ),
-                const SizedBox(height: 8),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
+                const SizedBox(height: 6),
+                if (allowMultilineValue)
+                  Text(
                     subtitle,
-                    maxLines: 1,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      height: 1.15,
                       color: scheme.onSurface,
-                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  )
+                else
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      subtitle,
+                      maxLines: 1,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: emphasize ? 16 : (subdued ? 13.5 : 14.5),
+                        fontWeight: emphasize
+                            ? FontWeight.w900
+                            : (subdued ? FontWeight.w500 : FontWeight.w800),
+                        color: subdued
+                            ? scheme.onSurface.withAlpha(185)
+                            : scheme.onSurface,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
           ),
-          const SizedBox(height: 7),
+          const SizedBox(height: 8),
           Text(
             title,
             maxLines: 2,
@@ -139,9 +174,9 @@ class NeumorphicTile extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 12.5,
-              height: 1.15,
-              fontWeight: FontWeight.w600,
-              color: scheme.onSurface.withAlpha(185),
+              fontWeight: FontWeight.w700,
+              height: 1.2,
+              color: scheme.onSurface.withAlpha(210),
             ),
           ),
         ],

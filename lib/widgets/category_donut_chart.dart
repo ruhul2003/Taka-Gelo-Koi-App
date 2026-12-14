@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../core/theme/app_theme.dart';
 import '../core/utils/formatters.dart';
 import '../state/finance_controller.dart';
 
@@ -38,6 +39,15 @@ class CategoryDonutChart extends StatelessWidget {
     }
 
     final total = items.fold(0.0, (sum, e) => sum + e.total);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final palette = [
+      AppColors.slateTeal,
+      AppColors.sageAqua,
+      const Color(0xFF0284C7),
+      const Color(0xFF64748B),
+      isDark ? const Color(0xFF475569) : AppColors.paleMist,
+    ];
+    Color toneAt(int index) => palette[index % palette.length];
 
     return Column(
       children: [
@@ -49,6 +59,7 @@ class CategoryDonutChart extends StatelessWidget {
               child: CustomPaint(
                 painter: _DonutPainter(
                   items: items,
+                  palette: palette,
                   trackColor: scheme.surfaceContainerHighest,
                 ),
                 child: Center(
@@ -82,7 +93,9 @@ class CategoryDonutChart extends StatelessWidget {
             const SizedBox(width: 18),
             Expanded(
               child: Column(
-                children: items.take(5).map((entry) {
+                children: items.take(5).toList().asMap().entries.map((mapEntry) {
+                  final entry = mapEntry.value;
+                  final tone = toneAt(mapEntry.key);
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 5),
                     child: Row(
@@ -91,7 +104,7 @@ class CategoryDonutChart extends StatelessWidget {
                           width: 9,
                           height: 9,
                           decoration: BoxDecoration(
-                            color: entry.category.color,
+                            color: tone,
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -125,15 +138,16 @@ class CategoryDonutChart extends StatelessWidget {
         const SizedBox(height: 14),
         const Divider(),
         const SizedBox(height: 10),
-        ...items.map((entry) {
+        ...items.asMap().entries.map((mapEntry) {
+          final entry = mapEntry.value;
+          final tone = toneAt(mapEntry.key);
           return Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: Column(
               children: [
                 Row(
                   children: [
-                    Icon(entry.category.icon,
-                        size: 16, color: entry.category.color),
+                    Icon(entry.category.icon, size: 16, color: tone),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -164,8 +178,7 @@ class CategoryDonutChart extends StatelessWidget {
                     value: (entry.percentage / 100).clamp(0.0, 1.0),
                     minHeight: 5,
                     backgroundColor: scheme.surfaceContainerHighest,
-                    valueColor:
-                        AlwaysStoppedAnimation<Color>(entry.category.color),
+                    valueColor: AlwaysStoppedAnimation<Color>(tone),
                   ),
                 ),
               ],
@@ -180,10 +193,12 @@ class CategoryDonutChart extends StatelessWidget {
 class _DonutPainter extends CustomPainter {
   const _DonutPainter({
     required this.items,
+    required this.palette,
     required this.trackColor,
   });
 
   final List<CategorySummary> items;
+  final List<Color> palette;
   final Color trackColor;
 
   @override
@@ -202,7 +217,8 @@ class _DonutPainter extends CustomPainter {
     const gap = 0.04;
     final rect = Rect.fromCircle(center: center, radius: radius);
 
-    for (final item in items) {
+    for (var i = 0; i < items.length; i++) {
+      final item = items[i];
       final sweep = (item.percentage / 100) * math.pi * 2;
       if (sweep <= 0.01) continue;
       final effectiveSweep = math.max(0.02, sweep - (items.length > 1 ? gap : 0));
@@ -211,7 +227,7 @@ class _DonutPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = strokeWidth
         ..strokeCap = StrokeCap.round
-        ..color = item.category.color;
+        ..color = palette[i % palette.length];
 
       canvas.drawArc(rect, startAngle, effectiveSweep, false, paint);
       startAngle += sweep;

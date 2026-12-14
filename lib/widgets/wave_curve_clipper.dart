@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
-/// Pronounced, flowing S-curve wave divider transitioning between Midnight
-/// Indigo and Lavender-Ice panels.
+import '../core/theme/app_theme.dart';
+
+/// Pronounced, flowing S-curve wave divider transitioning between dark
+/// slate-teal and ice-mist panels.
 class WaveDividerPainter extends CustomPainter {
   const WaveDividerPainter({
     required this.bottomColor,
@@ -88,8 +90,8 @@ class WaveTransition extends StatelessWidget {
         painter: WaveDividerPainter(
           bottomColor: bottomColor,
           highlightColor: isDark
-              ? const Color(0xFF333F70)
-              : Colors.white.withAlpha(210),
+              ? AppColors.darkBorder
+              : AppColors.paleMist,
           dropDownward: dropDownward,
         ),
       ),

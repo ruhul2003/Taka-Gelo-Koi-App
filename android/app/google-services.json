@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "559515387615",
+    "project_id": "taka-gelo-koi-b46bb",
+    "storage_bucket": "taka-gelo-koi-b46bb.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:559515387615:android:d952b7348d8e6581d74b6a",
+        "android_client_info": {
+          "package_name": "com.takagelokoi.taka_gelo_koi"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "559515387615-rg0um8nt3gevd0uqkcidn348ovihh6v8.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.takagelokoi.taka_gelo_koi",
+            "certificate_hash": "3decb70eed52204d0d2542838068fa629c8a3585"
+          }
+        },
+        {
+          "client_id": "559515387615-4pvumkrh46r8418k386jctabu71i5vd1.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBTjCpS7ippmftLJz-8ZbkXMR-R8qtHsL8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "559515387615-4pvumkrh46r8418k386jctabu71i5vd1.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

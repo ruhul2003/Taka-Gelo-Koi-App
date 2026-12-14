@@ -3,6 +3,9 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/app_settings.dart';
+import '../models/checklist_item.dart';
+import '../models/due_item.dart';
+import '../models/savings_goal.dart';
 import '../models/transaction_item.dart';
 
 class LocalStorageService {
@@ -11,6 +14,11 @@ class LocalStorageService {
   static const String _transactionsKey = 'taka_gelo_koi_transactions_v1';
   static const String _settingsKey = 'taka_gelo_koi_settings_v1';
   static const String _seededKey = 'taka_gelo_koi_seeded_v1';
+  static const String _duesKey = 'taka_gelo_koi_dues_v1';
+  static const String _goalsKey = 'taka_gelo_koi_goals_v1';
+  static const String _duesGoalsSeededKey = 'taka_gelo_koi_dues_goals_seeded_v1';
+  static const String _checklistKey = 'taka_gelo_koi_checklist_v1';
+  static const String _checklistSeededKey = 'taka_gelo_koi_checklist_seeded_v1';
 
   final SharedPreferences _prefs;
 
@@ -22,6 +30,16 @@ class LocalStorageService {
   bool get isSeeded => _prefs.getBool(_seededKey) ?? false;
 
   Future<void> markSeeded() => _prefs.setBool(_seededKey, true);
+
+  bool get isDuesGoalsSeeded => _prefs.getBool(_duesGoalsSeededKey) ?? false;
+
+  Future<void> markDuesGoalsSeeded() =>
+      _prefs.setBool(_duesGoalsSeededKey, true);
+
+  bool get isChecklistSeeded => _prefs.getBool(_checklistSeededKey) ?? false;
+
+  Future<void> markChecklistSeeded() =>
+      _prefs.setBool(_checklistSeededKey, true);
 
   List<TransactionItem> loadTransactions() {
     final raw = _prefs.getString(_transactionsKey);
@@ -60,5 +78,71 @@ class LocalStorageService {
 
   Future<void> saveSettings(AppSettings settings) async {
     await _prefs.setString(_settingsKey, jsonEncode(settings.toJson()));
+  }
+
+  List<DueItem> loadDues() {
+    final raw = _prefs.getString(_duesKey);
+    if (raw == null || raw.isEmpty) {
+      return [];
+    }
+    try {
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      return decoded
+          .whereType<Map<String, dynamic>>()
+          .map(DueItem.fromJson)
+          .toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> saveDues(List<DueItem> items) async {
+    final encoded = jsonEncode(items.map((e) => e.toJson()).toList());
+    await _prefs.setString(_duesKey, encoded);
+  }
+
+  List<SavingsGoal> loadGoals() {
+    final raw = _prefs.getString(_goalsKey);
+    if (raw == null || raw.isEmpty) {
+      return [];
+    }
+    try {
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      return decoded
+          .whereType<Map<String, dynamic>>()
+          .map(SavingsGoal.fromJson)
+          .toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> saveGoals(List<SavingsGoal> items) async {
+    final encoded = jsonEncode(items.map((e) => e.toJson()).toList());
+    await _prefs.setString(_goalsKey, encoded);
+  }
+
+  List<ChecklistItem> loadChecklist() {
+    final raw = _prefs.getString(_checklistKey);
+    if (raw == null || raw.isEmpty) {
+      return [];
+    }
+    try {
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      return decoded
+          .whereType<Map<String, dynamic>>()
+          .map(ChecklistItem.fromJson)
+          .toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> saveChecklist(List<ChecklistItem> items) async {
+    final encoded = jsonEncode(items.map((e) => e.toJson()).toList());
+    await _prefs.setString(_checklistKey, encoded);
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/theme/app_theme.dart';
 import 'finance_mode.dart';
 import 'transaction_item.dart';
 
@@ -41,7 +42,7 @@ class AppCategories {
       nameEn: 'Salary',
       nameBn: 'বেতন',
       icon: Icons.payments_outlined,
-      color: Color(0xFF10B981),
+      color: AppColors.slateTeal,
     ),
     CategoryItem(
       id: 'daily_tuition',
@@ -50,7 +51,7 @@ class AppCategories {
       nameEn: 'Tuition',
       nameBn: 'টিউশনি',
       icon: Icons.school_outlined,
-      color: Color(0xFF06B6D4),
+      color: AppColors.sageAqua,
     ),
     CategoryItem(
       id: 'daily_freelance',
@@ -59,7 +60,7 @@ class AppCategories {
       nameEn: 'Freelance & Bonus',
       nameBn: 'ফ্রিল্যান্স ও বোনাস',
       icon: Icons.work_outline_rounded,
-      color: Color(0xFF6366F1),
+      color: AppColors.slateTeal,
     ),
     CategoryItem(
       id: 'daily_other_in',
@@ -68,7 +69,7 @@ class AppCategories {
       nameEn: 'Other Income',
       nameBn: 'অন্যান্য আয়',
       icon: Icons.add_card_outlined,
-      color: Color(0xFF14B8A6),
+      color: AppColors.sageAqua,
     ),
     CategoryItem(
       id: 'daily_groceries',
@@ -77,7 +78,7 @@ class AppCategories {
       nameEn: 'Groceries',
       nameBn: 'বাজার',
       icon: Icons.shopping_basket_outlined,
-      color: Color(0xFFF59E0B),
+      color: AppColors.slateTeal,
     ),
     CategoryItem(
       id: 'daily_rent',
@@ -86,7 +87,7 @@ class AppCategories {
       nameEn: 'House Rent',
       nameBn: 'বাসা ভাড়া',
       icon: Icons.home_outlined,
-      color: Color(0xFF6366F1),
+      color: AppColors.sageAqua,
     ),
     CategoryItem(
       id: 'daily_utilities',
@@ -95,7 +96,7 @@ class AppCategories {
       nameEn: 'Electricity & Bills',
       nameBn: 'বিদ্যুৎ ও বিল',
       icon: Icons.bolt_outlined,
-      color: Color(0xFFEC4899),
+      color: AppColors.blushPink,
     ),
     CategoryItem(
       id: 'daily_transport',
@@ -104,7 +105,7 @@ class AppCategories {
       nameEn: 'Transport',
       nameBn: 'যাতায়াত',
       icon: Icons.directions_bus_outlined,
-      color: Color(0xFF3B82F6),
+      color: AppColors.warmTaupe,
     ),
     CategoryItem(
       id: 'daily_food',
@@ -113,7 +114,7 @@ class AppCategories {
       nameEn: 'Food & Dining',
       nameBn: 'খাবার',
       icon: Icons.restaurant_outlined,
-      color: Color(0xFFF97316),
+      color: AppColors.blushPink,
     ),
     CategoryItem(
       id: 'daily_health',
@@ -122,7 +123,7 @@ class AppCategories {
       nameEn: 'Health',
       nameBn: 'স্বাস্থ্য',
       icon: Icons.medical_services_outlined,
-      color: Color(0xFFEF4444),
+      color: AppColors.slateTeal,
     ),
     CategoryItem(
       id: 'daily_other_out',
@@ -131,7 +132,7 @@ class AppCategories {
       nameEn: 'Other',
       nameBn: 'অন্যান্য',
       icon: Icons.category_outlined,
-      color: Color(0xFF8B5CF6),
+      color: AppColors.warmTaupe,
     ),
 
     // ---------------- BUSINESS MODE ----------------
@@ -142,7 +143,7 @@ class AppCategories {
       nameEn: 'Product Sales',
       nameBn: 'পণ্য বিক্রয়',
       icon: Icons.storefront_outlined,
-      color: Color(0xFF10B981),
+      color: AppColors.slateTeal,
     ),
     CategoryItem(
       id: 'biz_customer_pay',
@@ -151,7 +152,7 @@ class AppCategories {
       nameEn: 'Customer Payment',
       nameBn: 'কাস্টমার পেমেন্ট',
       icon: Icons.account_balance_wallet_outlined,
-      color: Color(0xFF06B6D4),
+      color: AppColors.sageAqua,
     ),
     CategoryItem(
       id: 'biz_service',
@@ -160,7 +161,7 @@ class AppCategories {
       nameEn: 'Service Revenue',
       nameBn: 'সার্ভিস আয়',
       icon: Icons.design_services_outlined,
-      color: Color(0xFF6366F1),
+      color: AppColors.slateTeal,
     ),
     CategoryItem(
       id: 'biz_inventory',
@@ -169,7 +170,7 @@ class AppCategories {
       nameEn: 'Inventory / Stock',
       nameBn: 'পণ্য ক্রয়',
       icon: Icons.inventory_2_outlined,
-      color: Color(0xFFF59E0B),
+      color: AppColors.slateTeal,
     ),
     CategoryItem(
       id: 'biz_operating',
@@ -178,7 +179,7 @@ class AppCategories {
       nameEn: 'Operating Cost',
       nameBn: 'পরিচালন ব্যয়',
       icon: Icons.settings_suggest_outlined,
-      color: Color(0xFFEF4444),
+      color: AppColors.blushPink,
     ),
     CategoryItem(
       id: 'biz_staff',
@@ -187,7 +188,7 @@ class AppCategories {
       nameEn: 'Staff & Payroll',
       nameBn: 'কর্মচারী বেতন',
       icon: Icons.groups_outlined,
-      color: Color(0xFF8B5CF6),
+      color: AppColors.sageAqua,
     ),
     CategoryItem(
       id: 'biz_marketing',
@@ -196,7 +197,7 @@ class AppCategories {
       nameEn: 'Marketing & Ads',
       nameBn: 'মার্কেটিং',
       icon: Icons.campaign_outlined,
-      color: Color(0xFFEC4899),
+      color: AppColors.warmTaupe,
     ),
     CategoryItem(
       id: 'biz_delivery',
@@ -205,7 +206,7 @@ class AppCategories {
       nameEn: 'Delivery & Rent',
       nameBn: 'ডেলিভারি ও ভাড়া',
       icon: Icons.local_shipping_outlined,
-      color: Color(0xFF3B82F6),
+      color: AppColors.slateTeal,
     ),
 
     // ---------------- STUDY MODE ----------------
@@ -216,7 +217,7 @@ class AppCategories {
       nameEn: 'Pocket Money',
       nameBn: 'হাতখরচ (প্রাপ্ত)',
       icon: Icons.savings_outlined,
-      color: Color(0xFF10B981),
+      color: AppColors.sageAqua,
     ),
     CategoryItem(
       id: 'study_tuition_in',
@@ -225,7 +226,7 @@ class AppCategories {
       nameEn: 'Tuition Income',
       nameBn: 'টিউশনি আয়',
       icon: Icons.cast_for_education_outlined,
-      color: Color(0xFF06B6D4),
+      color: AppColors.slateTeal,
     ),
     CategoryItem(
       id: 'study_scholarship',
@@ -234,7 +235,7 @@ class AppCategories {
       nameEn: 'Scholarship / Grant',
       nameBn: 'বৃত্তি / অনুদান',
       icon: Icons.workspace_premium_outlined,
-      color: Color(0xFF6366F1),
+      color: AppColors.sageAqua,
     ),
     CategoryItem(
       id: 'study_semester',
@@ -243,7 +244,7 @@ class AppCategories {
       nameEn: 'Semester Fee',
       nameBn: 'সেমিস্টার ফি',
       icon: Icons.account_balance_outlined,
-      color: Color(0xFF6366F1),
+      color: AppColors.slateTeal,
       isAcademic: true,
     ),
     CategoryItem(
@@ -253,7 +254,7 @@ class AppCategories {
       nameEn: 'Books & Notes',
       nameBn: 'বই ও খাতা',
       icon: Icons.menu_book_outlined,
-      color: Color(0xFF3B82F6),
+      color: AppColors.sageAqua,
       isAcademic: true,
     ),
     CategoryItem(
@@ -263,7 +264,7 @@ class AppCategories {
       nameEn: 'Exam & Courses',
       nameBn: 'পরীক্ষা ও কোর্স',
       icon: Icons.fact_check_outlined,
-      color: Color(0xFF8B5CF6),
+      color: AppColors.warmTaupe,
       isAcademic: true,
     ),
     CategoryItem(
@@ -273,7 +274,7 @@ class AppCategories {
       nameEn: 'Mess / Hostel Rent',
       nameBn: 'মেস / হোস্টেল ভাড়া',
       icon: Icons.bed_outlined,
-      color: Color(0xFFF59E0B),
+      color: AppColors.blushPink,
       isAcademic: false,
     ),
     CategoryItem(
@@ -283,7 +284,7 @@ class AppCategories {
       nameEn: 'Meals & Snacks',
       nameBn: 'খাওয়া ও নাশতা',
       icon: Icons.lunch_dining_outlined,
-      color: Color(0xFFF97316),
+      color: AppColors.blushPink,
       isAcademic: false,
     ),
     CategoryItem(
@@ -293,7 +294,7 @@ class AppCategories {
       nameEn: 'Pocket & Transport',
       nameBn: 'যাতায়াত ও হাতখরচ',
       icon: Icons.directions_transit_outlined,
-      color: Color(0xFFEC4899),
+      color: AppColors.slateTeal,
       isAcademic: false,
     ),
   ];

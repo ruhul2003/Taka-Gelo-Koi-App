@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../core/l10n/app_strings.dart';
-import '../core/theme/app_theme.dart';
 import '../core/utils/formatters.dart';
 import 'minimal_card.dart';
 
@@ -26,6 +25,8 @@ class StudySplitCard extends StatelessWidget {
     final academicRatio = total > 0 ? academicAmount / total : 0.5;
     final academicPct = total > 0 ? (academicRatio * 100).round() : 0;
     final pocketPct = total > 0 ? 100 - academicPct : 0;
+
+    final pocketColor = scheme.onSurface.withAlpha(105);
 
     return MinimalCard(
       padding: const EdgeInsets.all(16),
@@ -53,7 +54,7 @@ class StudySplitCard extends StatelessWidget {
                   const SizedBox(width: 2),
                   Expanded(
                     flex: ((1 - academicRatio) * 1000).round().clamp(1, 999),
-                    child: Container(color: AppColors.warning),
+                    child: Container(color: pocketColor),
                   ),
                 ],
               ),
@@ -75,7 +76,7 @@ class StudySplitCard extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: _SplitLegend(
-                  color: AppColors.warning,
+                  color: pocketColor,
                   label: '${strings.pocketExpenses} ($pocketPct%)',
                   value: AppFormatters.formatCurrency(
                     pocketAmount,
