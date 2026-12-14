@@ -668,6 +668,142 @@ class HomeScreen extends StatelessWidget {
       ),
     );
   }
+
+  IconData _modeIcon(FinanceMode mode) {
+    switch (mode) {
+      case FinanceMode.daily:
+        return Icons.calendar_today_outlined;
+      case FinanceMode.business:
+        return Icons.storefront_outlined;
+      case FinanceMode.study:
+        return Icons.school_outlined;
+    }
+  }
+
+  Future<void> _showModePickerSheet(
+    BuildContext context,
+    FinanceController controller,
+    AppStrings strings,
+  ) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
+
+    return showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      backgroundColor: isDark ? AppColors.darkSurface : AppColors.iceWhite,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (sheetContext) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: scheme.onSurface.withAlpha(45),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                strings.selectMode,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 14),
+              ...FinanceMode.values.map((m) {
+                final selected = m == controller.activeMode;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: MinimalCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      Navigator.of(sheetContext).pop();
+                      if (!selected) {
+                        controller.setActiveMode(m);
+                      }
+                    },
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: selected
+                                ? scheme.primary
+                                : scheme.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            _modeIcon(m),
+                            size: 20,
+                            color: selected
+                                ? scheme.onPrimary
+                                : scheme.onSurface,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                strings.modeLabel(m),
+                                style: TextStyle(
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: selected
+                                      ? scheme.primary
+                                      : scheme.onSurface,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                strings.modeDescription(m),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: scheme.onSurface.withAlpha(155),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Icon(
+                          selected
+                              ? Icons.check_circle_rounded
+                              : Icons.radio_button_unchecked_rounded,
+                          color: selected
+                              ? scheme.primary
+                              : scheme.onSurface.withAlpha(80),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+            ],
+          ),
+        );
+      },
+    );
+  }
 }
 
 class _QuickSectionCard extends StatefulWidget {
@@ -816,141 +952,6 @@ class _QuickSectionCardState extends State<_QuickSectionCard> {
           ],
         ),
       ),
-    );
-  }
-  IconData _modeIcon(FinanceMode mode) {
-    switch (mode) {
-      case FinanceMode.daily:
-        return Icons.calendar_today_outlined;
-      case FinanceMode.business:
-        return Icons.storefront_outlined;
-      case FinanceMode.study:
-        return Icons.school_outlined;
-    }
-  }
-
-  Future<void> _showModePickerSheet(
-    BuildContext context,
-    FinanceController controller,
-    AppStrings strings,
-  ) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final scheme = Theme.of(context).colorScheme;
-
-    return showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      backgroundColor: isDark ? AppColors.darkSurface : AppColors.iceWhite,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (sheetContext) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: scheme.onSurface.withAlpha(45),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                strings.selectMode,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 14),
-              ...FinanceMode.values.map((m) {
-                final selected = m == controller.activeMode;
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: MinimalCard(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      Navigator.of(sheetContext).pop();
-                      if (!selected) {
-                        controller.setActiveMode(m);
-                      }
-                    },
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: selected
-                                ? scheme.primary
-                                : scheme.surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Icon(
-                            _modeIcon(m),
-                            size: 20,
-                            color: selected
-                                ? scheme.onPrimary
-                                : scheme.onSurface,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                strings.modeLabel(m),
-                                style: TextStyle(
-                                  fontSize: 15.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: selected
-                                      ? scheme.primary
-                                      : scheme.onSurface,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                strings.modeDescription(m),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  color: scheme.onSurface.withAlpha(155),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Icon(
-                          selected
-                              ? Icons.check_circle_rounded
-                              : Icons.radio_button_unchecked_rounded,
-                          color: selected
-                              ? scheme.primary
-                              : scheme.onSurface.withAlpha(80),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }),
-            ],
-          ),
-        );
-      },
     );
   }
 }

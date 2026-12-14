@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/l10n/app_strings.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/formatters.dart';
+import '../models/app_settings.dart';
 import '../models/finance_mode.dart';
 import '../state/finance_controller.dart';
 import '../widgets/cashflow_bar_chart.dart';

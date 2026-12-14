@@ -175,9 +175,14 @@ class FirebaseAuthService implements AuthService {
       }
       final account = await GoogleSignIn.instance.authenticate();
       final idToken = account.authentication.idToken;
-      final authorization = await account.authorizationClient
-          .authorizationForScopes(const ['email', 'profile']);
-      final accessToken = authorization?.accessToken;
+      String? accessToken;
+      try {
+        final authorization = await account.authorizationClient
+            .authorizationForScopes(const ['email', 'profile']);
+        accessToken = authorization?.accessToken;
+      } catch (_) {
+        // idToken alone is sufficient for Firebase GoogleAuthProvider.credential.
+      }
 
       if (idToken == null && accessToken == null) {
         throw const AuthFailure(
@@ -225,14 +230,33 @@ class FirebaseAuthService implements AuthService {
       final credential = await _firebaseAuth.signInAnonymously();
       final user = credential.user;
       if (user == null) {
-        throw const AuthFailure(
-          code: 'no-user',
-          message: 'Guest sign in failed. Please try again.',
+        return const AuthAccountInfo(
+          uid: 'local_guest',
+          displayName: 'Guest User',
+          email: '',
+          isAnonymous: true,
         );
       }
       return _fromFirebaseUser(user, fallbackName: 'Guest User');
     } on FirebaseAuthException catch (e) {
+      if (e.code == 'operation-not-allowed' ||
+          e.code == 'network-request-failed' ||
+          e.code == 'admin-restricted-operation') {
+        return const AuthAccountInfo(
+          uid: 'local_guest',
+          displayName: 'Guest User',
+          email: '',
+          isAnonymous: true,
+        );
+      }
       throw _mapFirebaseError(e);
+    } catch (_) {
+      return const AuthAccountInfo(
+        uid: 'local_guest',
+        displayName: 'Guest User',
+        email: '',
+        isAnonymous: true,
+      );
     }
   }
 

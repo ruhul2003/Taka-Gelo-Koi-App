@@ -127,7 +127,9 @@ class FinanceController extends ChangeNotifier {
       );
     } else if (!_settings.isSignedIn && currentAuth != null) {
       await _auth.signOut();
-    } else if (_auth is FirebaseAuthService && currentAuth == null) {
+    } else if (_auth is FirebaseAuthService &&
+        currentAuth == null &&
+        _settings.userEmail.isNotEmpty) {
       _settings = _settings.copyWith(isSignedIn: false);
     }
 

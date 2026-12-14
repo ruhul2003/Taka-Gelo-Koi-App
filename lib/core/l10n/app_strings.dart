@@ -270,8 +270,4 @@ class AppStrings {
   String get noChecklistSubtitle => isBn
       ? 'বাজার, বিল বা দরকারি কাজের তালিকা এখানে যোগ করুন।'
       : 'Track shopping lists, bills to pay, or quick money to-dos.';
-
-  String get change => isBn ? 'পরিবর্তন' : 'Change';
-  String get selectMode =>
-      isBn ? 'হিসাবের ধরন নির্বাচন করুন' : 'Select Finance Mode';
 }

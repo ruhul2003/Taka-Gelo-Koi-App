@@ -10,15 +10,17 @@ import 'state/finance_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  var firebaseReady = false;
   try {
     await Firebase.initializeApp();
+    firebaseReady = Firebase.apps.isNotEmpty;
   } catch (e) {
     debugPrint('Firebase init error: $e');
   }
   final storage = await LocalStorageService.create();
   final controller = FinanceController(
     storage,
-    authService: FirebaseAuthService(),
+    authService: firebaseReady ? FirebaseAuthService() : LocalAuthService(),
   );
   await controller.init();
 
