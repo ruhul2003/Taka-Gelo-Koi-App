@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -470,26 +472,29 @@ class SettingsScreen extends StatelessWidget {
   }
 
   Future<void> _confirmClear(BuildContext context, AppStrings strings) async {
-    final confirmed = await showDialog<bool>(
+    final isBn = strings.isBn;
+    final verified = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(strings.clearConfirmTitle),
-        content: Text(strings.clearConfirmBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(strings.cancel),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.expense),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(strings.confirm),
-          ),
-        ],
+      builder: (_) => _SensitiveActionAuthDialog(
+        controller: controller,
+        title: strings.clearConfirmTitle,
+        description: strings.clearConfirmBody,
+        confirmLabel: strings.confirm,
+        strings: strings,
       ),
     );
-    if (confirmed == true) {
+    if (verified == true) {
       await controller.clearAllData();
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              isBn ? 'সব হিসাব রিসেট করা হয়েছে' : 'All data has been reset',
+            ),
+          ),
+        );
     }
   }
 
@@ -498,29 +503,19 @@ class SettingsScreen extends StatelessWidget {
     AppStrings strings,
   ) async {
     final isBn = strings.isBn;
-    final confirmed = await showDialog<bool>(
+    final verified = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(isBn ? 'অ্যাকাউন্ট মুছে ফেলবেন?' : 'Delete account?'),
-        content: Text(
-          isBn
-              ? 'এতে আপনার অ্যাকাউন্ট এবং সংরক্ষিত সব হিসাব স্থায়ীভাবে মুছে যাবে।'
-              : 'This permanently deletes your account and all local finance records.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(strings.cancel),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.expense),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(strings.confirm),
-          ),
-        ],
+      builder: (_) => _SensitiveActionAuthDialog(
+        controller: controller,
+        title: isBn ? 'অ্যাকাউন্ট মুছে ফেলবেন?' : 'Delete account?',
+        description: isBn
+            ? 'এতে আপনার অ্যাকাউন্ট এবং সংরক্ষিত সব হিসাব স্থায়ীভাবে মুছে যাবে।'
+            : 'This permanently deletes your account and all local finance records.',
+        confirmLabel: strings.confirm,
+        strings: strings,
       ),
     );
-    if (confirmed == true) {
+    if (verified == true) {
       try {
         await controller.deleteAccount();
       } on AuthFailure catch (e) {
@@ -530,6 +525,273 @@ class SettingsScreen extends StatelessWidget {
         );
       }
     }
+  }
+}
+
+class _SensitiveActionAuthDialog extends StatefulWidget {
+  const _SensitiveActionAuthDialog({
+    required this.controller,
+    required this.title,
+    required this.description,
+    required this.confirmLabel,
+    required this.strings,
+  });
+
+  final FinanceController controller;
+  final String title;
+  final String description;
+  final String confirmLabel;
+  final AppStrings strings;
+
+  @override
+  State<_SensitiveActionAuthDialog> createState() =>
+      _SensitiveActionAuthDialogState();
+}
+
+class _SensitiveActionAuthDialogState
+    extends State<_SensitiveActionAuthDialog> {
+  final TextEditingController _inputCtrl = TextEditingController();
+  late bool _useOtp;
+  bool _obscurePassword = true;
+  bool _isVerifying = false;
+  late String _otpCode;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _useOtp = !widget.controller.canVerifyWithPassword;
+    _otpCode = _generateOtp();
+  }
+
+  @override
+  void dispose() {
+    _inputCtrl.dispose();
+    super.dispose();
+  }
+
+  String _generateOtp() {
+    final num = Random.secure().nextInt(900000) + 100000;
+    return num.toString();
+  }
+
+  void _refreshOtp() {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _otpCode = _generateOtp();
+      _error = null;
+      if (_useOtp) _inputCtrl.clear();
+    });
+  }
+
+  Future<void> _verifyAndConfirm() async {
+    if (_isVerifying) return;
+    final isBn = widget.strings.isBn;
+    final value = _inputCtrl.text.trim();
+
+    if (_useOtp) {
+      if (value != _otpCode) {
+        setState(() {
+          _error = isBn
+              ? 'সঠিক ৬ সংখ্যার OTP লিখুন'
+              : 'Enter the exact 6-digit OTP code';
+        });
+        return;
+      }
+      Navigator.of(context).pop(true);
+      return;
+    }
+
+    if (value.isEmpty) {
+      setState(() {
+        _error = isBn ? 'পাসওয়ার্ড লিখুন' : 'Please enter your password';
+      });
+      return;
+    }
+
+    setState(() {
+      _isVerifying = true;
+      _error = null;
+    });
+    try {
+      await widget.controller.verifyCurrentPassword(value);
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } on AuthFailure catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e.message);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = '$e');
+    } finally {
+      if (mounted) {
+        setState(() => _isVerifying = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isBn = widget.strings.isBn;
+    final scheme = Theme.of(context).colorScheme;
+    final canUsePassword = widget.controller.canVerifyWithPassword;
+
+    return AlertDialog(
+      title: Text(widget.title),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              widget.description,
+              style: TextStyle(
+                fontSize: 13,
+                color: scheme.onSurface.withAlpha(175),
+              ),
+            ),
+            const SizedBox(height: 14),
+            SegmentedButton<bool>(
+              showSelectedIcon: false,
+              segments: [
+                if (canUsePassword)
+                  ButtonSegment(
+                    value: false,
+                    label: Text(
+                      isBn ? 'পাসওয়ার্ড' : 'Password',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                ButtonSegment(
+                  value: true,
+                  label: Text(
+                    isBn ? 'OTP কোড' : 'OTP',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
+              ],
+              selected: {_useOtp},
+              onSelectionChanged: (values) {
+                setState(() {
+                  _useOtp = values.first;
+                  _error = null;
+                  _inputCtrl.clear();
+                });
+              },
+            ),
+            const SizedBox(height: 12),
+            if (_useOtp) ...[
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: scheme.primary.withAlpha(22),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: scheme.primary.withAlpha(65)),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            isBn ? 'ভেরিফিকেশন OTP' : 'Verification OTP',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: scheme.onSurface.withAlpha(160),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _otpCode,
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 3,
+                              color: scheme.primary,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: _refreshOtp,
+                      tooltip: isBn ? 'নতুন OTP' : 'New OTP',
+                      icon: const Icon(Icons.refresh_rounded, size: 20),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                key: const ValueKey('sensitive_auth_otp_field'),
+                controller: _inputCtrl,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                maxLength: 6,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: InputDecoration(
+                  counterText: '',
+                  labelText: isBn ? '৬ সংখ্যার OTP লিখুন' : 'Enter 6-digit OTP',
+                  errorText: _error,
+                ),
+                onSubmitted: (_) => _verifyAndConfirm(),
+              ),
+            ] else ...[
+              TextField(
+                key: const ValueKey('sensitive_auth_password_field'),
+                controller: _inputCtrl,
+                autofocus: true,
+                obscureText: _obscurePassword,
+                decoration: InputDecoration(
+                  labelText:
+                      isBn ? 'অ্যাকাউন্ট পাসওয়ার্ড' : 'Account Password',
+                  errorText: _error,
+                  suffixIcon: IconButton(
+                    onPressed: () => setState(
+                      () => _obscurePassword = !_obscurePassword,
+                    ),
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                      size: 19,
+                    ),
+                  ),
+                ),
+                onSubmitted: (_) => _verifyAndConfirm(),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isVerifying ? null : () => Navigator.of(context).pop(false),
+          child: Text(widget.strings.cancel),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: AppColors.expense),
+          onPressed: _isVerifying ? null : _verifyAndConfirm,
+          child: _isVerifying
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : Text(widget.confirmLabel),
+        ),
+      ],
+    );
   }
 }
 

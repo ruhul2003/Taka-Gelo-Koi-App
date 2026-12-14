@@ -55,6 +55,10 @@ abstract class AuthService {
   Future<void> signOut();
 
   Future<void> deleteAccount();
+
+  bool get hasPasswordAccount;
+
+  Future<void> verifyCurrentPassword(String password);
 }
 
 /// Real Firebase Authentication + Google Sign-In implementation with local
@@ -435,6 +439,86 @@ class FirebaseAuthService implements AuthService {
     }
   }
 
+  @override
+  bool get hasPasswordAccount {
+    try {
+      final user = _firebaseAuth.currentUser;
+      if (user != null &&
+          user.providerData.any((p) => p.providerId == 'password')) {
+        return true;
+      }
+    } catch (_) {}
+    final email = _offlineUser?.email.trim().toLowerCase() ?? '';
+    if (email.isEmpty) return false;
+    final accounts = _storage?.loadOfflineAuthAccounts() ?? const {};
+    return accounts.containsKey(email);
+  }
+
+  @override
+  Future<void> verifyCurrentPassword(String password) async {
+    if (password.isEmpty) {
+      throw const AuthFailure(
+        code: 'empty-password',
+        message: 'Please enter your password.',
+      );
+    }
+    User? firebaseUser;
+    try {
+      firebaseUser = _firebaseAuth.currentUser;
+    } catch (_) {}
+
+    final email = (firebaseUser?.email ?? _offlineUser?.email ?? '').trim();
+    if (email.isEmpty) {
+      throw const AuthFailure(
+        code: 'no-password',
+        message: 'No password set on this account. Please verify with OTP.',
+      );
+    }
+
+    if (firebaseUser != null &&
+        firebaseUser.providerData.any((p) => p.providerId == 'password')) {
+      try {
+        final cred = EmailAuthProvider.credential(
+          email: email,
+          password: password,
+        );
+        await firebaseUser.reauthenticateWithCredential(cred);
+        await _cacheLocalAccount(
+          name: firebaseUser.displayName ?? 'User',
+          email: email,
+          password: password,
+        );
+        return;
+      } on FirebaseAuthException catch (e) {
+        if (e.code != 'network-request-failed') {
+          if (e.code == 'wrong-password' || e.code == 'invalid-credential') {
+            throw const AuthFailure(
+              code: 'wrong-password',
+              message: 'Incorrect password.',
+            );
+          }
+          throw _mapFirebaseError(e);
+        }
+      }
+    }
+
+    final key = email.toLowerCase();
+    final accounts = _storage?.loadOfflineAuthAccounts() ?? const {};
+    final record = accounts[key];
+    if (record == null) {
+      throw const AuthFailure(
+        code: 'no-password',
+        message: 'Password verification unavailable. Please use OTP.',
+      );
+    }
+    if (record['hash'] != _hashPassword(key, password)) {
+      throw const AuthFailure(
+        code: 'wrong-password',
+        message: 'Incorrect password.',
+      );
+    }
+  }
+
   AuthFailure _mapFirebaseError(FirebaseAuthException e) {
     final msg = switch (e.code) {
       'email-already-in-use' => 'An account already exists with this email.',
@@ -459,6 +543,7 @@ class FirebaseAuthService implements AuthService {
 /// Offline auth fallback used in automated widget/unit tests.
 class LocalAuthService implements AuthService {
   AuthAccountInfo? _user;
+  String? _password;
 
   @override
   AuthAccountInfo? currentUser() => _user;
@@ -469,6 +554,7 @@ class LocalAuthService implements AuthService {
     required String email,
     required String password,
   }) async {
+    _password = password;
     _user = AuthAccountInfo(
       uid: 'local_${email.trim()}',
       displayName: name.trim().isEmpty ? 'User' : name.trim(),
@@ -482,6 +568,7 @@ class LocalAuthService implements AuthService {
     required String email,
     required String password,
   }) async {
+    _password = password;
     final trimmed = email.trim();
     _user = AuthAccountInfo(
       uid: 'local_$trimmed',
@@ -518,10 +605,32 @@ class LocalAuthService implements AuthService {
   @override
   Future<void> signOut() async {
     _user = null;
+    _password = null;
   }
 
   @override
   Future<void> deleteAccount() async {
     _user = null;
+    _password = null;
+  }
+
+  @override
+  bool get hasPasswordAccount =>
+      _user != null && !_user!.isAnonymous && _password != null;
+
+  @override
+  Future<void> verifyCurrentPassword(String password) async {
+    if (!hasPasswordAccount) {
+      throw const AuthFailure(
+        code: 'no-password',
+        message: 'No password set. Please verify with OTP.',
+      );
+    }
+    if (password != _password) {
+      throw const AuthFailure(
+        code: 'wrong-password',
+        message: 'Incorrect password.',
+      );
+    }
   }
 }

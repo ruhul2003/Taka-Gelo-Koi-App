@@ -809,6 +809,12 @@ class FinanceController extends ChangeNotifier {
     );
   }
 
+  bool get canVerifyWithPassword => _auth.hasPasswordAccount;
+
+  Future<void> verifyCurrentPassword(String password) {
+    return _auth.verifyCurrentPassword(password);
+  }
+
   Future<void> signOut() async {
     await _auth.signOut();
     _settings = _settings.copyWith(isSignedIn: false);
